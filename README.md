@@ -35,8 +35,10 @@ Express the whole library as **one scheme** and let CutSeq do the rest:
 cutseq -A TAKARAV3 test_R1.fq.gz test_R2.fq.gz
 
 # or a custom grammar scheme
-cutseq -A "ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC"
+cutseq -A "ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC" test_R1.fq.gz test_R2.fq.gz
 ```
+
+See the [paired CAM-seq QC report](https://yech.xyz/litmus/cam.html#trim) for insert trimming, read lengths and per-cycle quality. In paired runs, the input and output counts refer to pairs, while base totals are tracked separately for R1 and R2.
 
 The scheme is a **top-strand molecular map**: one DNA strand, 5′ → 3′, no
 spaces:
