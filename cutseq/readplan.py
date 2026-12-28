@@ -581,9 +581,9 @@ class _PlanExecutor(_mods.SingleEndModifier):
                     seq = o.seq + "N" * (o.length - len(o.seq))
                 else:
                     seq = o.seq
-                if seq:
+                if o.seq:
                     gr._record_capture(info, o.label, seq)
-                    if o.start == 0 and o.length and o.seq:
+                    if o.start == 0:
                         info.cut_prefix = seq
         if start == 0 and end == len(read.sequence):
             return read

@@ -126,3 +126,40 @@ def test_identity_filters_and_low_avg_quality():
     # Phred '5' = ord('5') - 33 = 20
     assert LowAverageQuality(20).test(_FakeRead("AAAA", "5555"), _FakeInfo([])) is False
     assert LowAverageQuality(21).test(_FakeRead("AAAA", "5555"), _FakeInfo([])) is True
+
+
+def test_slice_zero_returns_empty():
+    assert _xform_slice("ABCDEF", (1, 0)) == ""
+    assert _xform_slice("ABCDEF", (0, 3)) == ""
+
+
+def test_parse_nodes_respects_word_boundaries():
+    _, left, right = parse_scheme("acgtNNNNNNNN+agatcg")
+    fields, uses = _compile_template("xlen({1})_rc({1})", True, left, right)
+    assert uses is True
+    assert fields[0] == ("lit", "xlen(")
+    assert fields[1][0] == "ref"
+    assert fields[2] == ("lit", ")_")
+    assert fields[3][0] == "ref"
+
+
+def test_tokenize_rejects_empty_back_adapter():
+    from cutseq.grammar import tokenize
+
+    for bad in (">", "ACGT>", ">+ACGT", ">>ACGT"):
+        with pytest.raises(ValueError, match="empty back adapter"):
+            tokenize(bad)
+
+
+def test_yaml_rejects_non_string_seq():
+    with pytest.raises(ValueError, match="non-empty string"):
+        parse_scheme_parts([{"type": "adapter", "seq": 1234}])
+    with pytest.raises(ValueError, match="non-empty string"):
+        parse_scheme_parts([{"type": "inline", "seq": ["ACGT"]}])
+
+
+def test_reorder_inputs_first_handles_glued_short_options():
+    arities = {"-q": 1, "-t": 1, "-A": 1, "-m": 1, "-o": "many"}
+    argv = ["-q20", "-t4", "-ATAKARAV3", "-o", "o1.fq", "o2.fq", "i1.fq", "i2.fq"]
+    out = _reorder_inputs_first(argv, arities)
+    assert out[:2] == ["i1.fq", "i2.fq"]

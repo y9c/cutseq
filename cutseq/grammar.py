@@ -274,6 +274,10 @@ def tokenize(scheme):
             j = i + 1
             while j < n and scheme[j] in "ACGT":
                 j += 1
+            if j == i + 1:
+                raise ValueError(
+                    f"cutseq: empty back adapter '>' at position {i} in scheme"
+                )
             tokens.append(_Token("back", scheme[i + 1 : j]))
             i = j
         else:
@@ -492,18 +496,18 @@ def parse_scheme_parts(data):
         label = part.get("label")
         if typ == "adapter":
             seq = part.get("seq")
-            if not seq:
-                raise ValueError(f"cutseq: adapter part #{i} needs 'seq'")
+            if not isinstance(seq, str) or not seq:
+                raise ValueError(f"cutseq: adapter part #{i} needs non-empty string 'seq'")
             tok = _Token("adp", seq, label, options)
         elif typ == "adapter_back":
             seq = part.get("seq")
-            if not seq:
-                raise ValueError(f"cutseq: adapter_back part #{i} needs 'seq'")
+            if not isinstance(seq, str) or not seq:
+                raise ValueError(f"cutseq: adapter_back part #{i} needs non-empty string 'seq'")
             tok = _Token("back", seq, label, options)
         elif typ == "inline":
             seq = part.get("seq")
-            if not seq:
-                raise ValueError(f"cutseq: inline part #{i} needs 'seq'")
+            if not isinstance(seq, str) or not seq:
+                raise ValueError(f"cutseq: inline part #{i} needs non-empty string 'seq'")
             tok = _Token("inline", seq, label, options)
         elif typ == "capture":
             length = part.get("length")
@@ -716,8 +720,9 @@ class _InlineCapture(_mods.SingleEndModifier):
         return read.sequence[:length]
 
     def __call__(self, read, info):
+        n_before = len(info.matches)
         out = self._cutter(read, info)
-        if out is not None and _RENAME_NEEDS_CAPTURES:
+        if out is not None and _RENAME_NEEDS_CAPTURES and len(info.matches) > n_before:
             actual = self._actual_seq(read, info)
             if actual is not None:
                 _record_capture(info, self.label, actual)
@@ -1302,8 +1307,14 @@ def _parse_nodes(s):
             i = j + 1
             continue
         # function names are matched case-insensitively (rc / RC / Rc ...)
-        low = s[i : i + 16].lower()
-        fn = next((f for f in _FUNCS if low.startswith(f + "(")), None)
+        # Only recognize transform function names when not preceded by an
+        # alphanumeric character so e.g. "xlen({1})" stays literal while
+        # "{id}_rc({1})" / "{id}_left({1},6)" still work.
+        if i == 0 or not s[i - 1].isalnum():
+            low = s[i : i + 16].lower()
+            fn = next((f for f in _FUNCS if low.startswith(f + "(")), None)
+        else:
+            fn = None
         if fn is not None:
             open_p = s.index("(", i)
             depth = 0
@@ -1504,6 +1515,8 @@ def _native_value(kind, read, info):
 
 def _xform_slice(v, args):
     a, b = args
+    if a == 0 or b == 0:
+        return ""
     n = len(v)
     i = (a - 1) if a > 0 else (n + a)
     j = b if b > 0 else (n + b + 1)

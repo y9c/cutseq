@@ -217,6 +217,12 @@ def _option_arities(parser):
     return arities
 
 
+def _is_glued_short(tok, arities):
+    """True if *tok* is a glued short option like '-q20', '-t4', or '-ASCHEME'
+    whose 2-char flag takes a single value in *arities*."""
+    return len(tok) > 2 and tok[0] == "-" and tok[1] != "-" and arities.get(tok[:2]) == 1
+
+
 def _reorder_inputs_first(argv, arities):
     """Reorder ``argv`` so the positional input reads come before the options.
 
@@ -250,6 +256,8 @@ def _reorder_inputs_first(argv, arities):
             i += 1 + (1 if a == 1 else 0)
         elif "=" in t and t.split("=", 1)[0] in arities:
             i += 1
+        elif _is_glued_short(t, arities):
+            i += 1
         else:
             identity_safe = True
             break
@@ -279,6 +287,9 @@ def _reorder_inputs_first(argv, arities):
                     rest.append(argv[i])
                     i += 1
             elif "=" in tok and tok.split("=", 1)[0] in arities:
+                rest.append(tok)
+                i += 1
+            elif _is_glued_short(tok, arities):
                 rest.append(tok)
                 i += 1
                 # arity == 0: a flag, nothing to consume
@@ -399,8 +410,9 @@ def json_report(
                 m["five_prime_end"]["trimmed_lengths"] = []
             if m.get("three_prime_end"):
                 m["three_prime_end"]["trimmed_lengths"] = []
+    payload = json_dumps(d, indent=2)
     with open(file, "w", encoding="utf-8") as json_file:
-        json_file.write(json_dumps(d, indent=2))
+        json_file.write(payload)
 
 
 def _resolve_scheme(scheme, auto_inline=True):
@@ -886,6 +898,11 @@ def pipeline_grammar_paired(
                 interleaved=False,
             )
             steps = []
+            if (discard1 is None) != (discard2 is None):
+                logging.warning(
+                    "Paired discard output requires both discard1 and discard2; "
+                    "disabling discard output."
+                )
             discard_writer = (
                 outfiles.open_record_writer(discard1, discard2, interleaved=False)
                 if (discard1 is not None and discard2 is not None)
@@ -961,8 +978,8 @@ def pipeline_grammar_paired(
                     input2,
                     output1,
                     output2,
-                    discard1,
-                    discard2,
+                    discard1 if discard_writer is not None else None,
+                    discard2 if discard_writer is not None else None,
                 )
             print(minimal_report(stats, time=None, gc_content=None), file=sys.stderr)
     finally:
