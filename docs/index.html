@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home &mdash; CutSeq</title>
-<meta name="description" content="CutSeq: automatically cut adapter / barcode / UMI from NGS data.">
+<meta name="description" content="CutSeq: automatically cut adapter / barcode / UMI from NGS data, in the right order.">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="icon" href="favicon.ico">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-EFHY8WFMHK"></script>
@@ -17,44 +17,309 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="site-title-box"><a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a></div>
-  <div class="site-aux"><a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">View on GitHub</a></div>
+  <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="site-title-box">
+    <a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a>
+    <span class="site-badge">cutadapt compiler</span>
+  </div>
+  <div class="site-aux">
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme"></button>
+    <a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>View on GitHub</span>
+    </a>
+  </div>
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
 </header>
+
 <div class="site-shell">
   <nav class="site-nav" aria-label="Main">
     <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="site-search" class="site-search-input" type="search" placeholder="Search docs&hellip;" autocomplete="off">
+      <span class="search-kbd">/</span>
       <div id="site-search-results" class="site-search-results" role="listbox" hidden></div>
     </div>
+    <div class="nav-section-label">Documentation</div>
     <ul class="nav-list">
-      <li class="nav-item active"><a aria-current="page" href="index.html">Home</a></li>
-      <li class="nav-item"><a href="quickstart.html">Quick Start</a></li>
-      <li class="nav-item"><a href="adapters.html">Adapter Schemes</a></li>
-      <li class="nav-item"><a href="rename.html">Read Name Renaming</a></li>
+      <li class="nav-item active"><a aria-current="page" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7 9 7V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a></li>
+      <li class="nav-item"><a href="quickstart.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Quick Start</a></li>
+      <li class="nav-item"><a href="adapters.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="16" height="4" rx="1"/></svg>Adapter Schemes</a></li>
+      <li class="nav-item"><a href="rename.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>Read Name Renaming</a></li>
     </ul>
+    <div class="nav-meta-card">
+      <strong>Quick Install</strong>
+      Requires Python &ge; 3.9 &amp; cutadapt.
+      <code>pip install cutseq</code>
+    </div>
   </nav>
+
   <div class="site-main">
     <main class="site-content" id="content">
-<div class="hero">
-<h1 id="cutseq" class="fs-9">✂️ CutSeq</h1>
-<p class="fs-6 fw-300">Automatically cut adapter / barcode / UMI from NGS data, in the right order.</p>
-<div class="btn-row"><a class="btn btn-primary fs-5 mb-4 mb-md-0 mr-2" href="quickstart.html">Get started</a><a class="btn fs-5 mb-4 mb-md-0 mr-2" href="adapters.html">Adapter schemes</a><a class="btn fs-5 mb-4 mb-md-0" href="https://github.com/y9c/cutseq">View on GitHub</a></div>
-</div>
-<h2 id="why-cutseq">Why CutSeq?</h2>
-<p>NGS library prep can need many sequential trimming and extraction steps. The <em>SMARTer® Stranded Total RNA-Seq Kit v3</em> workflow, for example, needs at least 9 operations — adapter removal, UMI extraction, linker masking, poly-A/T trimming — done <strong>in the correct order</strong>. CutSeq compiles a single library <em>scheme</em> into one native cutadapt pass, so the whole pipeline is one parameter and one command.</p>
-<p><img src="takaraV3.png" alt=""></p>
-<h2 id="key-features">Key features</h2>
-<ul><li><strong>One-parameter trimming</strong> — describe the whole library as a scheme and let CutSeq apply every step automatically.</li><li><strong>Built-in + custom schemes</strong> — 70+ bundled libraries (<code>cutseq --list-adapters</code>) or define your own grammar string.</li><li><strong>Barcodes &amp; UMIs</strong> — capture and rename inline barcodes / UMIs into read names.</li><li><strong>QC-aware</strong> — discard reads with a reason (<code>too_short</code>, <code>too_many_n</code>, …).</li><li><strong>Efficient &amp; reproducible</strong> — a single cutadapt pass, no intermediate I/O.</li></ul>
-<h2 id="explore-the-docs">Explore the docs</h2>
-<table><thead><tr><th>Page</th><th>What it covers</th></tr></thead><tbody><tr><td><a href="quickstart.html">Quick Start</a></td><td>Install + first commands</td></tr><tr><td><a href="adapters.html">Adapter Schemes</a></td><td>All built-in schemes, with an interactive viewer &amp; <code>.gb</code> download</td></tr><tr><td><a href="rename.html">Read Name Renaming</a></td><td><code>--rename</code>, captures and transforms</td></tr><tr><td><a href="adapters.html#spatial-dbit-seq">Spatial (DBiT-seq) libraries</a></td><td>Parsing a spatial barcode-arm library (now part of Adapter Schemes)</td></tr></tbody></table>
-<hr>
-<div class="callout note"><div class="callout-title">Note</div><p>CutSeq is open source and contributions are welcome — see the <a href="https://github.com/y9c/cutseq">GitHub repo</a>.</p></div>
+      <div class="hero">
+        <div class="page-eyebrow"><span class="dot"></span> Single-Pass NGS Library Trimming</div>
+        <h1 id="cutseq" class="fs-9"><span class="hero-gradient-text">CutSeq</span></h1>
+        <p class="fs-6 fw-300">Automatically cut adapter / barcode / UMI from NGS data, in the right order.</p>
+
+        <div class="hero-install">
+          <span class="prompt">$</span>
+          <span>pip install cutseq</span>
+          <button type="button" class="copy-inline-btn" data-quick-copy="pip install cutseq">Copy</button>
+        </div>
+
+        <div class="btn-row">
+          <a class="btn btn-primary fs-5 mb-4 mb-md-0 mr-2" href="quickstart.html">Get started &rarr;</a>
+          <a class="btn fs-5 mb-4 mb-md-0 mr-2" href="adapters.html">Adapter schemes</a>
+          <a class="btn fs-5 mb-4 mb-md-0" href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+
+        <!-- Animated Hero SVG: Live Single-Pass Molecule Trimming -->
+        <div class="hero-stage">
+          <div class="hero-stage-bar">
+            <span class="hero-stage-dots"><span></span><span></span><span></span></span>
+            <span style="font-family:var(--cs-font-mono);font-size:0.73rem;">cutseq -A TAKARAV3 R1.fq.gz R2.fq.gz</span>
+            <button type="button" class="diagram-ctrl" data-toggle-anim="hero-svg-anim">Pause</button>
+          </div>
+          <div class="hero-stage-body">
+            <svg id="hero-svg-anim" viewBox="0 0 820 215" role="img" aria-label="Animated CutSeq single-pass trimming pipeline showing adapters removed, mask trimmed, UMI lifted to read header, and clean cDNA insert kept">
+              <defs>
+                <linearGradient id="h-scan-grad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(13,148,136,0)"/>
+                  <stop offset="50%" stop-color="rgba(20,184,166,0.32)"/>
+                  <stop offset="100%" stop-color="rgba(13,148,136,0)"/>
+                </linearGradient>
+                <marker id="h-arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M0 1 L10 5 L0 9 z" fill="#0d9488"/>
+                </marker>
+              </defs>
+
+              <!-- Floating Output Header Card (receives UMI) -->
+              <g class="anim-header-pop">
+                <rect x="235" y="12" width="350" height="36" rx="10" fill="var(--cs-raise)" stroke="#0d9488" stroke-width="1.5"/>
+                <text x="252" y="34" font-family="ui-monospace,Menlo,monospace" font-size="13" font-weight="700" fill="var(--cs-heading)">@READID<tspan fill="#0284c7">_CTATTAGA</tspan></text>
+                <rect x="498" y="20" width="76" height="20" rx="10" fill="rgba(56,189,248,0.18)" stroke="rgba(56,189,248,0.55)" stroke-width="1"/>
+                <text x="536" y="34" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#0284c7">HEADER</text>
+              </g>
+
+              <!-- Dashed lift guide for UMI -->
+              <path d="M 556 96 C 556 64, 480 62, 435 50" fill="none" stroke="#38bdf8" stroke-width="1.8" class="anim-flow" marker-end="url(#h-arrow-teal)"/>
+
+              <!-- Backbone rail -->
+              <line x1="28" y1="115" x2="792" y2="115" stroke="var(--cs-border-strong)" stroke-width="10" stroke-linecap="round"/>
+
+              <!-- 5' / 3' labels -->
+              <text x="16" y="119" font-size="12" font-weight="700" fill="var(--cs-muted)" text-anchor="end">5&prime;</text>
+              <text x="804" y="119" font-size="12" font-weight="700" fill="var(--cs-muted)">3&prime;</text>
+
+              <!-- Animated scanner beam -->
+              <g class="anim-scan">
+                <rect x="30" y="78" width="90" height="74" rx="8" fill="url(#h-scan-grad)"/>
+                <line x1="75" y1="78" x2="75" y2="152" stroke="#14b8a6" stroke-width="2" stroke-dasharray="4 3"/>
+              </g>
+
+              <!-- 5' Adapter (trimmed & drops) -->
+              <g class="anim-trim-drop">
+                <rect x="36" y="97" width="144" height="36" rx="7" fill="#99e6da" stroke="#0d9488" stroke-width="1.3"/>
+                <text x="108" y="119" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#0f2e2b">p5 Adapter (20 nt)</text>
+                <text x="108" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#e11d48">✂ TRIM</text>
+              </g>
+
+              <!-- 3-nt mask (trimmed & drops) -->
+              <g class="anim-trim-drop" style="animation-delay:0.12s;">
+                <rect x="186" y="97" width="44" height="36" rx="7" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2"/>
+                <text x="208" y="119" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#334155">X3</text>
+                <text x="208" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#64748b">MASK</text>
+              </g>
+
+              <!-- Clean cDNA Insert (stays anchored & highlighted!) -->
+              <g>
+                <rect x="236" y="93" width="212" height="44" rx="9" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+                <path d="M 432 93 L 456 115 L 432 137 Z" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+                <line x1="431" y1="95" x2="431" y2="135" stroke="#fed7aa" stroke-width="4"/>
+                <text x="336" y="113" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="800" fill="#7c2d12">cDNA Insert (kept)</text>
+                <text x="336" y="128" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#9a3412">clean biological sequence</text>
+              </g>
+
+              <!-- 6-nt linker mask (trimmed & drops) -->
+              <g class="anim-trim-drop" style="animation-delay:0.22s;">
+                <rect x="462" y="97" width="54" height="36" rx="7" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2"/>
+                <text x="489" y="119" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#334155">X6</text>
+                <text x="489" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9" font-weight="700" fill="#64748b">LINKER</text>
+              </g>
+
+              <!-- 8-nt UMI (lifts to read header!) -->
+              <g class="anim-umi-lift">
+                <rect x="522" y="97" width="90" height="36" rx="7" fill="#bae6fd" stroke="#0284c7" stroke-width="1.6"/>
+                <text x="567" y="113" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="800" fill="#0c4a6e">N8 UMI</text>
+                <text x="567" y="126" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#0369a1">CTATTAGA</text>
+              </g>
+
+              <!-- 3' Adapter (trimmed & drops) -->
+              <g class="anim-trim-drop" style="animation-delay:0.32s;">
+                <rect x="618" y="97" width="166" height="36" rx="7" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.3"/>
+                <text x="701" y="119" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#3b0764">3&prime; Read-through (20 nt)</text>
+                <text x="701" y="148" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="700" fill="#e11d48">✂ TRIM</text>
+              </g>
+
+              <!-- Output summary ribbon at bottom -->
+              <g transform="translate(0, 174)">
+                <rect x="36" y="0" width="748" height="28" rx="14" fill="var(--cs-bg-soft)" stroke="var(--cs-border)"/>
+                <circle cx="58" cy="14" r="4" fill="#14b8a6" class="anim-pulse"/>
+                <text x="72" y="18" font-family="system-ui,sans-serif" font-size="11" font-weight="600" fill="var(--cs-muted)">Step 1: Parse scheme</text>
+                <text x="206" y="18" font-family="system-ui,sans-serif" font-size="11" fill="var(--cs-faint)">&rarr;</text>
+                <text x="224" y="18" font-family="system-ui,sans-serif" font-size="11" font-weight="600" fill="var(--cs-muted)">Step 2: Trim p5 / p7 / masks</text>
+                <text x="394" y="18" font-family="system-ui,sans-serif" font-size="11" fill="var(--cs-faint)">&rarr;</text>
+                <text x="412" y="18" font-family="system-ui,sans-serif" font-size="11" font-weight="600" fill="#0284c7">Step 3: Capture UMI into header</text>
+                <text x="598" y="18" font-family="system-ui,sans-serif" font-size="11" fill="var(--cs-faint)">&rarr;</text>
+                <text x="616" y="18" font-family="system-ui,sans-serif" font-size="11" font-weight="700" fill="var(--cs-primary-strong)">1 native cutadapt pass</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animated Metrics Strip -->
+      <div class="stats-strip reveal">
+        <div class="stat-card">
+          <div class="stat-value" data-count-to="74" data-count-suffix="+">74+</div>
+          <div class="stat-label">Built-in library schemes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" data-count-to="1">1</div>
+          <div class="stat-label">Native cutadapt pass</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" data-count-to="0">0</div>
+          <div class="stat-label">Intermediate FASTQ files</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" data-count-to="10">10</div>
+          <div class="stat-label">Composable rename functions</div>
+        </div>
+      </div>
+
+      <h2 id="why-cutseq">Why CutSeq?</h2>
+      <p>NGS library prep can need many sequential trimming and extraction steps. The <em>SMARTer&reg; Stranded Total RNA-Seq Kit v3</em> workflow, for example, needs at least 9 operations &mdash; adapter removal, UMI extraction, linker masking, poly-A/T trimming &mdash; done <strong>in the correct order</strong>. CutSeq compiles a single library <em>scheme</em> into one native cutadapt pass, so the whole pipeline is one parameter and one command.</p>
+
+      <!-- Animated Before vs After Comparison -->
+      <div class="compare-grid reveal">
+        <div class="compare-card bad">
+          <h3><span class="compare-pill">Without CutSeq</span> Chained shell commands</h3>
+          <svg viewBox="0 0 380 96" role="img" aria-label="Chained commands writing temporary files repeatedly">
+            <rect x="4" y="18" width="76" height="32" rx="6" fill="rgba(244,63,94,0.1)" stroke="#f43f5e"/>
+            <text x="42" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="#be123c">cutadapt #1</text>
+            <path d="M80 34 L106 34" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <rect x="106" y="18" width="60" height="32" rx="6" fill="var(--cs-bg-soft)" stroke="var(--cs-border-strong)" stroke-dasharray="3 2"/>
+            <text x="136" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-muted)">tmp1.fq</text>
+            <path d="M166 34 L192 34" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <rect x="192" y="18" width="76" height="32" rx="6" fill="rgba(244,63,94,0.1)" stroke="#f43f5e"/>
+            <text x="230" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="#be123c">cutadapt #2</text>
+            <path d="M268 34 L294 34" stroke="#f43f5e" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <rect x="294" y="18" width="82" height="32" rx="6" fill="rgba(244,63,94,0.1)" stroke="#f43f5e"/>
+            <text x="335" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="#be123c">umi / awk</text>
+            <text x="190" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="var(--cs-muted)">Repeated gzip I/O &middot; easy to misorder steps</text>
+          </svg>
+        </div>
+        <div class="compare-card good">
+          <h3><span class="compare-pill">With CutSeq</span> One scheme, one pass</h3>
+          <svg viewBox="0 0 380 96" role="img" aria-label="Single CutSeq pass directly producing trimmed output">
+            <rect x="4" y="18" width="86" height="32" rx="6" fill="var(--cs-primary-ghost)" stroke="#0d9488"/>
+            <text x="47" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="var(--cs-primary-strong)">-A TAKARAV3</text>
+            <path d="M92 34 L126 34" stroke="#0d9488" stroke-width="2" class="anim-flow"/>
+            <rect x="128" y="12" width="128" height="44" rx="8" fill="#0d9488"/>
+            <text x="192" y="32" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" font-weight="800" fill="#ffffff">Single Cutadapt Pass</text>
+            <text x="192" y="46" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9" fill="#ccfbf1">lazy modifier graph</text>
+            <path d="M258 34 L290 34" stroke="#0d9488" stroke-width="2" class="anim-flow"/>
+            <rect x="292" y="18" width="84" height="32" rx="6" fill="var(--cs-primary-ghost)" stroke="#0d9488"/>
+            <text x="334" y="38" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" font-weight="700" fill="var(--cs-primary-strong)">clean R1/R2</text>
+            <text x="190" y="76" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11" fill="var(--cs-primary-strong)" font-weight="600">Zero temp files &middot; reproducible &middot; QC reason tags</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Original Kit Diagram inside crisp frame -->
+      <figure class="figure-frame reveal">
+        <img src="takaraV3.png" alt="SMARTer Stranded Total RNA-Seq Kit v3 trimming workflow handled in a single CutSeq pass">
+        <figcaption><strong>Example workflow:</strong> SMARTer&reg; Stranded Total RNA-Seq Kit v3 (<code>cutseq -A TAKARAV3</code>) — both R1 and R2 trimmed in strict molecular order in one pass.</figcaption>
+      </figure>
+
+      <h2 id="key-features">Key features</h2>
+      <ul class="bento-grid">
+        <li class="bento-card reveal">
+          <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+          <strong>One-parameter trimming</strong>
+          <span>Describe the whole library as a scheme and let CutSeq apply every step automatically.</span>
+        </li>
+        <li class="bento-card reveal reveal-delay-1">
+          <div class="bento-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></div>
+          <strong>Built-in + custom schemes</strong>
+          <span>70+ bundled libraries (<code>cutseq --list-adapters</code>) or define your own grammar string.</span>
+        </li>
+        <li class="bento-card reveal reveal-delay-2">
+          <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></div>
+          <strong>Barcodes &amp; UMIs</strong>
+          <span>capture and rename inline barcodes / UMIs into read names.</span>
+        </li>
+        <li class="bento-card reveal">
+          <div class="bento-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <strong>QC-aware</strong>
+          <span>Discard reads with a reason (<code>too_short</code>, <code>too_many_n</code>, <code>low_quality</code>, <code>no_barcode</code>).</span>
+        </li>
+        <li class="bento-card reveal reveal-delay-1">
+          <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div>
+          <strong>Efficient &amp; reproducible</strong>
+          <span>A single cutadapt pass, no intermediate I/O, byte-identical defaults across built-ins.</span>
+        </li>
+        <li class="bento-card reveal reveal-delay-2">
+          <div class="bento-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></div>
+          <strong>Spatial-ready</strong>
+          <span>Handle multi-barcode arms like DBiT-seq (50&times;50 grid) in a single command.</span>
+        </li>
+      </ul>
+
+      <h2 id="explore-the-docs">Explore the docs</h2>
+      <div class="explore-grid reveal">
+        <a class="explore-card" href="quickstart.html">
+          <span class="ec-title">Quick Start</span>
+          <span class="ec-desc">Install, scheme grammar rules, interactive dissector &amp; first commands.</span>
+        </a>
+        <a class="explore-card" href="adapters.html">
+          <span class="ec-title">Adapter Schemes</span>
+          <span class="ec-desc">74+ built-in libraries with interactive SVG maps &amp; <code>.gb</code> downloads.</span>
+        </a>
+        <a class="explore-card" href="rename.html">
+          <span class="ec-title">Read Name Renaming</span>
+          <span class="ec-desc">Live <code>--rename</code> template playground, captures &amp; transform functions.</span>
+        </a>
+        <a class="explore-card" href="adapters.html#spatial-dbit-seq">
+          <span class="ec-title">Spatial (DBiT-seq)</span>
+          <span class="ec-desc">Barcode-arm construct, demultiplexing &amp; the R2 41-nt peak explained.</span>
+        </a>
+      </div>
+
+      <table>
+        <thead><tr><th>Page</th><th>What it covers</th></tr></thead>
+        <tbody>
+          <tr><td><a href="quickstart.html">Quick Start</a></td><td>Install + first commands</td></tr>
+          <tr><td><a href="adapters.html">Adapter Schemes</a></td><td>All built-in schemes, with an interactive viewer &amp; <code>.gb</code> download</td></tr>
+          <tr><td><a href="rename.html">Read Name Renaming</a></td><td><code>--rename</code>, captures and transforms</td></tr>
+          <tr><td><a href="adapters.html#spatial-dbit-seq">Spatial (DBiT-seq) libraries</a></td><td>Parsing a spatial barcode-arm library (now part of Adapter Schemes)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout note">
+        <div class="callout-title">Note</div>
+        <p>CutSeq is open source and contributions are welcome &mdash; see the <a href="https://github.com/y9c/cutseq">GitHub repo</a>.</p>
+      </div>
     </main>
   </div>
 </div>
+
 <footer class="site-footer">
   <p>Copyright &copy; 2021-2026, Chang Ye</p>
-  <a href="#content" class="back-to-top" id="back-to-top">Back to top</a>
+  <a href="#content" class="back-to-top" id="back-to-top">&uarr; Back to top</a>
 </footer>
 <script src="assets/js/site.js"></script>
 </body>

@@ -17,48 +17,211 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="site-title-box"><a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a></div>
-  <div class="site-aux"><a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">View on GitHub</a></div>
+  <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="site-title-box">
+    <a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a>
+    <span class="site-badge">cutadapt compiler</span>
+  </div>
+  <div class="site-aux">
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme"></button>
+    <a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>View on GitHub</span>
+    </a>
+  </div>
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
 </header>
+
 <div class="site-shell">
   <nav class="site-nav" aria-label="Main">
     <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="site-search" class="site-search-input" type="search" placeholder="Search docs&hellip;" autocomplete="off">
+      <span class="search-kbd">/</span>
       <div id="site-search-results" class="site-search-results" role="listbox" hidden></div>
     </div>
+    <div class="nav-section-label">Documentation</div>
     <ul class="nav-list">
-      <li class="nav-item"><a href="index.html">Home</a></li>
-      <li class="nav-item"><a href="quickstart.html">Quick Start</a></li>
-      <li class="nav-item"><a href="adapters.html">Adapter Schemes</a></li>
-      <li class="nav-item active"><a aria-current="page" href="rename.html">Read Name Renaming</a></li>
+      <li class="nav-item"><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7 9 7V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a></li>
+      <li class="nav-item"><a href="quickstart.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Quick Start</a></li>
+      <li class="nav-item"><a href="adapters.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="16" height="4" rx="1"/></svg>Adapter Schemes</a></li>
+      <li class="nav-item active"><a aria-current="page" href="rename.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>Read Name Renaming</a></li>
     </ul>
+    <div class="nav-meta-card">
+      <strong>On this page</strong>
+      Live <code>--rename</code> playground, positional captures, transform functions &amp; paired-end anchor rules.
+    </div>
   </nav>
+
   <div class="site-main">
     <main class="site-content" id="content">
-<h1 id="read-name-renaming">Read Name Renaming</h1>
-<p>By default, CutSeq appends every captured UMI / inline barcode to the read name with <code>_</code>, exactly like the legacy engine (<code>@READID_CTATTAAAAA</code>). The <code>--rename</code> option (alias <code>--name-format</code>) replaces that with a custom template, and — crucially — lets you place each <strong>individual capture</strong> anywhere you want, with optional transforms.</p>
-<pre><code class="language-bash">cutseq -A INLINE --rename '{id}_BC1:{1}_BC2:{2}_umi:rc({3})' in_R1.fq.gz in_R2.fq.gz</code></pre>
-<div class="callout note"><div class="callout-title">Note</div><p>The template string is parsed <strong>once</strong> when the pipeline is built and the result is compiled into a lazy rename function. Each read then only walks the compiled field list — there is no per-read string parsing.</p></div>
-<h2 id="what-the-template-can-contain">What the template can contain</h2>
-<p>The template is a mix of literal text, <strong>variables</strong> in <code>{...}</code>, and <strong>function calls</strong>.</p>
-<h3 id="native-cutadapt-variables">Native cutadapt variables</h3>
-<p><code>{id}</code>, <code>{header}</code>, <code>{comment}</code>, <code>{cut_prefix}</code>, <code>{cut_suffix}</code>, <code>{adapter_name}</code>, <code>{match_sequence}</code>, <code>{rc}</code> — byte-identical to <code>cutadapt --rename</code>.</p>
-<h3 id="positional-captures">Positional captures</h3>
-<p><code>{1}</code>, <code>{2}</code>, ... reference the captured parts in <strong>scheme written order</strong> (left side first, then right side), 1-based. Both <code>N</code>-captures (UMIs) and inline barcodes are counted. For example, in <code>AGTTCTACAGTCCGACGATCNNNNN+NNNNNatcacgAGATCGGAAGAGCACACGTC</code>:</p>
-<table><thead><tr><th>capture</th><th>part</th><th>anchor read</th></tr></thead><tbody><tr><td><code>{1}</code></td><td>left <code>NNNNN</code> UMI</td><td>R1</td></tr><tr><td><code>{2}</code></td><td>right <code>NNNNN</code> UMI</td><td>R2 (read as its reverse complement)</td></tr><tr><td><code>{3}</code></td><td>inline <code>atcacg</code></td><td>R2</td></tr></tbody></table>
-<p>Captures can also be referenced by a <code>label</code> (from a YAML scheme <code>label:</code>).</p>
-<h3 id="transform-functions">Transform functions</h3>
-<p>Any capture may be wrapped in functions. They <strong>nest</strong> and are <strong>case-insensitive</strong> (both <code>rc</code> and <code>RC</code> work):</p>
-<table><thead><tr><th>function</th><th>meaning</th><th>example → result (<code>x = "AACC"</code>)</th></tr></thead><tbody><tr><td><code>rc(x)</code></td><td>reverse complement</td><td><code>rc(x)</code> → <code>GGTT</code></td></tr><tr><td><code>rev(x)</code></td><td>reverse only</td><td><code>rev(x)</code> → <code>CCAA</code></td></tr><tr><td><code>comp(x)</code></td><td>complement only</td><td><code>comp(x)</code> → <code>TTGG</code></td></tr><tr><td><code>canon(x)</code></td><td>canonical UMI: <code>min(x, rc(x))</code></td><td><code>canon(x)</code> → <code>AACC</code></td></tr><tr><td><code>upper(x)</code></td><td>uppercase</td><td><code>upper({1})</code></td></tr><tr><td><code>lower(x)</code></td><td>lowercase</td><td><code>lower({1})</code></td></tr><tr><td><code>len(x)</code></td><td>length</td><td><code>len(x)</code> → <code>4</code></td></tr><tr><td><code>left(x, k)</code></td><td>first <code>k</code> bases (<code>k&lt;0</code>: drop last |k|)</td><td><code>left(x,2)</code> → <code>AA</code></td></tr><tr><td><code>right(x, k)</code></td><td>last <code>k</code> bases (<code>k&lt;0</code>: drop first |k|)</td><td><code>right(x,2)</code> → <code>CC</code></td></tr><tr><td><code>slice(x, a, b)</code></td><td>1-based <strong>inclusive</strong> range (negatives allowed)</td><td><code>slice(x,1,2)</code> → <code>AA</code></td></tr></tbody></table>
-<p>Nesting example: <code>upper(RC({1}))</code>, <code>rc(comp({2}))</code>, <code>slice({1},1,4)</code>.</p>
-<h2 id="paired-end-semantics">Paired-end semantics</h2>
-<ul><li>An <strong>unprefixed</strong> capture resolves to its <em>anchor</em> read (left-side captures → R1, right-side → R2; see the table above), so both mates get the <strong>same</strong> extracted value. Left-side captures are read in R1 orientation; right-side captures are read in R2 orientation (i.e. the reverse complement of the top-strand sequence) — matching legacy naming.</li><li><code>{r1.1}</code> / <code>{r2.1}</code> force a specific mate; each <code>info</code> also retains the <em>mirrored</em> value of the other side's capture (e.g. <code>{r2.1}</code> is the reverse complement of <code>{r1.1}</code>).</li></ul>
-<pre><code class="language-bash"># same value on both mates:
+      <div class="page-hero">
+        <div class="page-eyebrow"><span class="dot"></span> Header Templates</div>
+        <h1 id="read-name-renaming">Read Name Renaming</h1>
+        <p class="page-lead">Place captured UMIs and inline barcodes anywhere in your FASTQ headers, with nested DNA transform functions compiled once before processing.</p>
+      </div>
+
+      <p>By default, CutSeq appends every captured UMI / inline barcode to the read name with <code>_</code>, exactly like the legacy engine (<code>@READID_CTATTAAAAA</code>). The <code>--rename</code> option (alias <code>--name-format</code>) replaces that with a custom template, and &mdash; crucially &mdash; lets you place each <strong>individual capture</strong> anywhere you want, with optional transforms.</p>
+      <pre><code class="language-bash">cutseq -A INLINE --rename '{id}_BC1:{1}_BC2:{2}_umi:rc({3})' in_R1.fq.gz in_R2.fq.gz</code></pre>
+
+      <!-- Live Interactive Rename Playground -->
+      <div class="playground-card reveal" id="rename-playground">
+        <div class="playground-bar">
+          <span class="playground-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cs-primary)" stroke-width="2" stroke-linecap="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+            Live <code>--rename</code> Playground
+          </span>
+          <div class="playground-presets">
+            <button type="button" class="preset-chip is-active" data-rn-preset="{id}_BC1:{1}_BC2:{2}_umi:rc({3})">INLINE labeled</button>
+            <button type="button" class="preset-chip" data-rn-preset="{id}_c=canon({1})">Canonical UMI</button>
+            <button type="button" class="preset-chip" data-rn-preset="{id}_{left(rc({1}),4)}">Truncate + RC</button>
+            <button type="button" class="preset-chip" data-rn-preset="{id}_fwd={r1.1}_rev={r2.1}">Paired explicit</button>
+            <button type="button" class="preset-chip" data-rn-preset="{id}:{1}:{2}:{3}">Colon sep</button>
+          </div>
+        </div>
+        <div class="playground-body">
+          <label class="pg-label" for="rn-tpl">Template string</label>
+          <input id="rn-tpl" class="pg-input" type="text" value="{id}_BC1:{1}_BC2:{2}_umi:rc({3})" spellcheck="false" autocomplete="off">
+          <div class="pg-grid-3">
+            <div>
+              <label class="pg-label" for="rn-c1">{1} (R1 anchor)</label>
+              <input id="rn-c1" class="pg-input" type="text" value="GGGNC" spellcheck="false">
+            </div>
+            <div>
+              <label class="pg-label" for="rn-c2">{2} (R2 anchor)</label>
+              <input id="rn-c2" class="pg-input" type="text" value="CNCCC" spellcheck="false">
+            </div>
+            <div>
+              <label class="pg-label" for="rn-c3">{3} (R2 inline)</label>
+              <input id="rn-c3" class="pg-input" type="text" value="cgtgat" spellcheck="false">
+            </div>
+          </div>
+          <div id="rn-out" class="pg-output"></div>
+        </div>
+      </div>
+
+      <div class="callout note">
+        <div class="callout-title">Note</div>
+        <p>The template string is parsed <strong>once</strong> when the pipeline is built and the result is compiled into a lazy rename function. Each read then only walks the compiled field list &mdash; there is no per-read string parsing.</p>
+      </div>
+
+      <!-- Animated Capture Flow SVG -->
+      <div class="diagram-card reveal">
+        <div class="diagram-header">
+          <span class="diagram-title"><span class="live-dot"></span> Paired-End Capture &amp; Transform Flow</span>
+          <button type="button" class="diagram-ctrl" data-toggle-anim="rn-flow-svg">Pause</button>
+        </div>
+        <div class="diagram-body">
+          <svg id="rn-flow-svg" viewBox="0 0 820 164" role="img" aria-label="Animated flow showing R1 and R2 captures feeding into the lazy rename compiler and outputting synchronized paired FASTQ headers">
+            <defs>
+              <marker id="rn-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#0d9488"/>
+              </marker>
+            </defs>
+            <!-- R1 & R2 capture sources -->
+            <rect x="18" y="20" width="176" height="50" rx="9" fill="rgba(56,189,248,0.14)" stroke="#0284c7" stroke-width="1.4"/>
+            <text x="106" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-heading)">R1 Anchor Read</text>
+            <text x="106" y="58" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#0284c7">{1} = GGGNC</text>
+
+            <rect x="18" y="92" width="176" height="50" rx="9" fill="rgba(245,158,11,0.14)" stroke="#d97706" stroke-width="1.4"/>
+            <text x="106" y="114" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-heading)">R2 Anchor Read (RC)</text>
+            <text x="106" y="130" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#b45309">{2}=CNCCC &middot; {3}=cgtgat</text>
+
+            <path d="M194 45 C 244 45, 250 74, 294 74" fill="none" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#rn-arr)"/>
+            <path d="M194 117 C 244 117, 250 88, 294 88" fill="none" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#rn-arr)"/>
+
+            <!-- Compiler box -->
+            <rect x="298" y="42" width="206" height="78" rx="12" fill="#0d9488"/>
+            <text x="401" y="69" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="800" fill="#fff">Compiled Transform Graph</text>
+            <text x="401" y="90" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="#ccfbf1">rc({3}) &rarr; atcacg &rarr; upper()</text>
+            <text x="401" y="106" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" fill="#99f6e4">zero per-read regex parsing</text>
+
+            <path d="M504 74 C 546 74, 550 45, 594 45" fill="none" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#rn-arr)"/>
+            <path d="M504 88 C 546 88, 550 117, 594 117" fill="none" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#rn-arr)"/>
+
+            <!-- Synchronized outputs -->
+            <rect x="598" y="20" width="206" height="50" rx="9" fill="var(--cs-raise)" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="701" y="41" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="var(--cs-primary-strong)">Output R1 Header</text>
+            <text x="701" y="57" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-heading)">@ID_BC1:GGGNC_BC2:CNCCC</text>
+
+            <rect x="598" y="92" width="206" height="50" rx="9" fill="var(--cs-raise)" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="701" y="113" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="var(--cs-primary-strong)">Output R2 Header (synced)</text>
+            <text x="701" y="129" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-heading)">@ID_BC1:GGGNC_BC2:CNCCC</text>
+          </svg>
+        </div>
+      </div>
+
+      <h2 id="what-the-template-can-contain">What the template can contain</h2>
+      <p>The template is a mix of literal text, <strong>variables</strong> in <code>{...}</code>, and <strong>function calls</strong>.</p>
+
+      <h3 id="native-cutadapt-variables">Native cutadapt variables</h3>
+      <p><code>{id}</code>, <code>{header}</code>, <code>{comment}</code>, <code>{cut_prefix}</code>, <code>{cut_suffix}</code>, <code>{adapter_name}</code>, <code>{match_sequence}</code>, <code>{rc}</code> &mdash; byte-identical to <code>cutadapt --rename</code>.</p>
+
+      <h3 id="positional-captures">Positional captures</h3>
+      <p><code>{1}</code>, <code>{2}</code>, ... reference the captured parts in <strong>scheme written order</strong> (left side first, then right side), 1-based. Both <code>N</code>-captures (UMIs) and inline barcodes are counted. For example, in <code>AGTTCTACAGTCCGACGATCNNNNN+NNNNNatcacgAGATCGGAAGAGCACACGTC</code>:</p>
+      <table>
+        <thead><tr><th>capture</th><th>part</th><th>anchor read</th></tr></thead>
+        <tbody>
+          <tr><td><code>{1}</code></td><td>left <code>NNNNN</code> UMI</td><td>R1</td></tr>
+          <tr><td><code>{2}</code></td><td>right <code>NNNNN</code> UMI</td><td>R2 (read as its reverse complement)</td></tr>
+          <tr><td><code>{3}</code></td><td>inline <code>atcacg</code></td><td>R2</td></tr>
+        </tbody>
+      </table>
+      <p>Captures can also be referenced by a <code>label</code> (from a YAML scheme <code>label:</code>).</p>
+
+      <h3 id="transform-functions">Transform functions</h3>
+      <p>Any capture may be wrapped in functions. They <strong>nest</strong> and are <strong>case-insensitive</strong> (both <code>rc</code> and <code>RC</code> work):</p>
+
+      <div class="fn-strip reveal">
+        <div class="fn-mini">
+          <div class="fn-mini-name">rc(x)</div>
+          <div class="fn-mini-io"><span class="base-chip">AACC</span><span>&rarr;</span><span class="base-chip out">GGTT</span></div>
+        </div>
+        <div class="fn-mini">
+          <div class="fn-mini-name">rev(x)</div>
+          <div class="fn-mini-io"><span class="base-chip">AACC</span><span>&rarr;</span><span class="base-chip out">CCAA</span></div>
+        </div>
+        <div class="fn-mini">
+          <div class="fn-mini-name">comp(x)</div>
+          <div class="fn-mini-io"><span class="base-chip">AACC</span><span>&rarr;</span><span class="base-chip out">TTGG</span></div>
+        </div>
+        <div class="fn-mini">
+          <div class="fn-mini-name">canon(x)</div>
+          <div class="fn-mini-io"><span class="base-chip">AACC</span><span>&rarr;</span><span class="base-chip out">AACC</span></div>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th>function</th><th>meaning</th><th>example &rarr; result (<code>x = "AACC"</code>)</th></tr></thead>
+        <tbody>
+          <tr><td><code>rc(x)</code></td><td>reverse complement</td><td><code>rc(x)</code> &rarr; <code>GGTT</code></td></tr>
+          <tr><td><code>rev(x)</code></td><td>reverse only</td><td><code>rev(x)</code> &rarr; <code>CCAA</code></td></tr>
+          <tr><td><code>comp(x)</code></td><td>complement only</td><td><code>comp(x)</code> &rarr; <code>TTGG</code></td></tr>
+          <tr><td><code>canon(x)</code></td><td>canonical UMI: <code>min(x, rc(x))</code></td><td><code>canon(x)</code> &rarr; <code>AACC</code></td></tr>
+          <tr><td><code>upper(x)</code></td><td>uppercase</td><td><code>upper({1})</code></td></tr>
+          <tr><td><code>lower(x)</code></td><td>lowercase</td><td><code>lower({1})</code></td></tr>
+          <tr><td><code>len(x)</code></td><td>length</td><td><code>len(x)</code> &rarr; <code>4</code></td></tr>
+          <tr><td><code>left(x, k)</code></td><td>first <code>k</code> bases (<code>k&lt;0</code>: drop last |k|)</td><td><code>left(x,2)</code> &rarr; <code>AA</code></td></tr>
+          <tr><td><code>right(x, k)</code></td><td>last <code>k</code> bases (<code>k&lt;0</code>: drop first |k|)</td><td><code>right(x,2)</code> &rarr; <code>CC</code></td></tr>
+          <tr><td><code>slice(x, a, b)</code></td><td>1-based <strong>inclusive</strong> range (negatives allowed)</td><td><code>slice(x,1,2)</code> &rarr; <code>AA</code></td></tr>
+        </tbody>
+      </table>
+      <p>Nesting example: <code>upper(RC({1}))</code>, <code>rc(comp({2}))</code>, <code>slice({1},1,4)</code>.</p>
+
+      <h2 id="paired-end-semantics">Paired-end semantics</h2>
+      <ul>
+        <li>An <strong>unprefixed</strong> capture resolves to its <em>anchor</em> read (left-side captures &rarr; R1, right-side &rarr; R2; see the table above), so both mates get the <strong>same</strong> extracted value. Left-side captures are read in R1 orientation; right-side captures are read in R2 orientation (i.e. the reverse complement of the top-strand sequence) &mdash; matching legacy naming.</li>
+        <li><code>{r1.1}</code> / <code>{r2.1}</code> force a specific mate; each <code>info</code> also retains the <em>mirrored</em> value of the other side's capture (e.g. <code>{r2.1}</code> is the reverse complement of <code>{r1.1}</code>).</li>
+      </ul>
+      <pre><code class="language-bash"># same value on both mates:
 cutseq -A INLINE --rename '{id}_BC1:{1}_BC2:{2}' in_R1.fq.gz in_R2.fq.gz
 # force sides explicitly:
 cutseq -A INLINE --rename '{id}_fwd={r1.1}_rev={r2.1}' in_R1.fq.gz in_R2.fq.gz</code></pre>
-<h2 id="examples">Examples</h2>
-<pre><code class="language-bash"># Label barcodes and reverse-complement the inline barcode (INLINE: 3 parts)
+
+      <h2 id="examples">Examples</h2>
+      <pre><code class="language-bash"># Label barcodes and reverse-complement the inline barcode (INLINE: 3 parts)
 cutseq -A INLINE --rename '{id}_BC1:{1}_BC2:{2}_umi:rc({3})' \
     in_R1.fq.gz in_R2.fq.gz
 # @READID_BC1:GGGNC_BC2:CNCCC_umi:ATCACG
@@ -74,18 +237,147 @@ cutseq -A TAKARAV3 --rename '{id}_{left(rc({1}),6)}' in_R1.fq.gz in_R2.fq.gz
 # (reproduces the legacy --capture-separator ':' behavior in --rename)
 cutseq -A INLINE --rename '{id}:{1}:{2}' in_R1.fq.gz in_R2.fq.gz
 # @READID:GGGNC:CNCCC</code></pre>
-<div class="callout note"><div class="callout-title">Note</div><p>Templates that contain <strong>no</strong> capture references are handed to cutadapt's own renamer unchanged (byte-identical behavior). The internal engine only runs when <code>{1}</code>… <code>{N}</code>, labels, or functions are used, so the fast default path is never slowed down.</p></div>
-<h2 id="errors">Errors</h2>
-<p>Unknown variables, out-of-range captures (<code>{4}</code> when the scheme has three parts), missing numeric arguments (<code>left({1})</code>), and unbalanced parentheses all produce a clear error message at build time — before any reads are processed.</p>
-<h2 id="see-also">See also</h2>
-<ul><li><a href="quickstart.html">Quick start</a></li><li><a href="adapters.html">Adapter schemes</a></li></ul>
+
+      <div class="callout note">
+        <div class="callout-title">Note</div>
+        <p>Templates that contain <strong>no</strong> capture references are handed to cutadapt's own renamer unchanged (byte-identical behavior). The internal engine only runs when <code>{1}</code>&hellip; <code>{N}</code>, labels, or functions are used, so the fast default path is never slowed down.</p>
+      </div>
+
+      <h2 id="errors">Errors</h2>
+      <p>Unknown variables, out-of-range captures (<code>{4}</code> when the scheme has three parts), missing numeric arguments (<code>left({1})</code>), and unbalanced parentheses all produce a clear error message at build time &mdash; before any reads are processed.</p>
+
+      <h2 id="see-also">See also</h2>
+      <div class="explore-grid reveal">
+        <a class="explore-card" href="quickstart.html">
+          <span class="ec-title">Quick Start</span>
+          <span class="ec-desc">Install, scheme grammar rules &amp; live dissector.</span>
+        </a>
+        <a class="explore-card" href="adapters.html">
+          <span class="ec-title">Adapter Schemes</span>
+          <span class="ec-desc">Browse 74+ built-in schemes &amp; GenBank downloads.</span>
+        </a>
+      </div>
     </main>
   </div>
 </div>
+
 <footer class="site-footer">
   <p>Copyright &copy; 2021-2026, Chang Ye</p>
-  <a href="#content" class="back-to-top" id="back-to-top">Back to top</a>
+  <a href="#content" class="back-to-top" id="back-to-top">&uarr; Back to top</a>
 </footer>
+
+<script>
+(function () {
+  var tplEl = document.getElementById('rn-tpl');
+  var c1El = document.getElementById('rn-c1');
+  var c2El = document.getElementById('rn-c2');
+  var c3El = document.getElementById('rn-c3');
+  var outEl = document.getElementById('rn-out');
+  if (!tplEl || !outEl) return;
+
+  var COMP = { A:'T', T:'A', C:'G', G:'C', N:'N', a:'t', t:'a', c:'g', g:'c', n:'n' };
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fComp(s) { return s.split('').map(function (c) { return COMP[c] || c; }).join(''); }
+  function fRev(s) { return s.split('').reverse().join(''); }
+  function fRc(s) { return fRev(fComp(s)); }
+  function fCanon(s) { var r = fRc(s); return s <= r ? s : r; }
+  function fLeft(s, k) { k = parseInt(k, 10) || 0; return k >= 0 ? s.slice(0, k) : s.slice(0, Math.max(0, s.length + k)); }
+  function fRight(s, k) { k = parseInt(k, 10) || 0; return k >= 0 ? (k === 0 ? '' : s.slice(-k)) : s.slice(Math.min(s.length, -k)); }
+  function fSlice(s, a, b) {
+    a = parseInt(a, 10); b = parseInt(b, 10);
+    if (isNaN(a) || isNaN(b)) return s;
+    var i = a > 0 ? a - 1 : s.length + a;
+    var j = b > 0 ? b : s.length + b + 1;
+    return s.slice(Math.max(0, i), Math.max(0, j));
+  }
+
+  function evalExpr(expr, vars) {
+    expr = expr.trim();
+    if (/^\{[^}]+\}$/.test(expr)) {
+      var key = expr.slice(1, -1).trim();
+      return vars.hasOwnProperty(key) ? vars[key] : expr;
+    }
+    var m = expr.match(/^([a-zA-Z_]+)\((.*)\)$/);
+    if (!m) return expr;
+    var fn = m[1].toLowerCase();
+    var argStr = m[2];
+    var args = [];
+    var depth = 0, cur = '';
+    for (var i = 0; i < argStr.length; i++) {
+      var ch = argStr[i];
+      if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) { args.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    if (cur.trim()) args.push(cur);
+    var first = evalExpr(args[0] || '', vars);
+    if (fn === 'rc') return fRc(first);
+    if (fn === 'rev') return fRev(first);
+    if (fn === 'comp') return fComp(first);
+    if (fn === 'canon') return fCanon(first);
+    if (fn === 'upper') return first.toUpperCase();
+    if (fn === 'lower') return first.toLowerCase();
+    if (fn === 'len') return String(first.length);
+    if (fn === 'left') return fLeft(first, args[1]);
+    if (fn === 'right') return fRight(first, args[1]);
+    if (fn === 'slice') return fSlice(first, args[1], args[2]);
+    return expr;
+  }
+
+  function evaluateTemplate(tpl, vars) {
+    var out = '';
+    var i = 0;
+    while (i < tpl.length) {
+      if (tpl[i] === '{') {
+        var depth = 0, j = i;
+        while (j < tpl.length) {
+          if (tpl[j] === '{') depth++;
+          else if (tpl[j] === '}') { depth--; if (depth === 0) break; }
+          j++;
+        }
+        if (depth === 0) {
+          var inner = tpl.slice(i + 1, j);
+          if (inner.indexOf('(') !== -1) out += evalExpr(inner, vars);
+          else out += (vars.hasOwnProperty(inner) ? vars[inner] : '{' + inner + '}');
+          i = j + 1;
+          continue;
+        }
+      }
+      out += tpl[i++];
+    }
+    return out;
+  }
+
+  function render() {
+    var c1 = c1El.value.trim() || 'GGGNC';
+    var c2 = c2El.value.trim() || 'CNCCC';
+    var c3 = c3El.value.trim() || 'cgtgat';
+    var vars = {
+      'id': 'READID',
+      'header': 'READID 1:N:0:1',
+      '1': c1, '2': c2, '3': c3,
+      'r1.1': c1, 'r2.1': fRc(c1),
+      'r1.2': fRc(c2), 'r2.2': c2,
+      'r1.3': fRc(c3), 'r2.3': c3
+    };
+    var res = evaluateTemplate(tplEl.value, vars);
+    outEl.innerHTML =
+      '<div class="pg-out-row"><span class="pg-mate-tag">Output header</span><span style="font-weight:700;color:var(--cs-primary-strong);">@' + esc(res) + '</span></div>';
+  }
+
+  [tplEl, c1El, c2El, c3El].forEach(function (el) { el.addEventListener('input', render); });
+  document.querySelectorAll('[data-rn-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-rn-preset]').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      tplEl.value = btn.getAttribute('data-rn-preset');
+      render();
+    });
+  });
+  render();
+})();
+</script>
 <script src="assets/js/site.js"></script>
 </body>
 </html>

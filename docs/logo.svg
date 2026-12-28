@@ -1,12 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
-  <rect width="40" height="40" rx="9" fill="#2563eb"/>
-  <g stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none">
-    <path d="M12 11 C18 16 22 16 28 11"/>
-    <path d="M12 20 C18 25 22 25 28 20"/>
-    <path d="M12 29 C18 34 22 34 28 29"/>
-    <path d="M14 12 V28 M26 12 V28"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="cs-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="cs-cut" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#cs-bg)"/>
+  <!-- subtle DNA rails -->
+  <g stroke="rgba(255,255,255,0.92)" stroke-width="2.4" stroke-linecap="round" fill="none">
+    <path d="M13 13 C20 19 28 19 35 13"/>
+    <path d="M13 24 C20 30 28 30 35 24"/>
+    <path d="M13 35 C20 29 28 29 35 35"/>
+    <path d="M16 14 V34 M32 14 V34" stroke="rgba(255,255,255,0.55)" stroke-width="2"/>
   </g>
-  <circle cx="20" cy="11" r="1.6" fill="#fbbf24"/>
-  <circle cx="20" cy="20" r="1.6" fill="#fbbf24"/>
-  <circle cx="20" cy="29" r="1.6" fill="#fbbf24"/>
+  <!-- amber cut line -->
+  <line x1="24" y1="8" x2="24" y2="40" stroke="url(#cs-cut)" stroke-width="1.8" stroke-dasharray="3 3" stroke-linecap="round" opacity="0.9"/>
+  <!-- cut-site nodes -->
+  <circle cx="24" cy="17.5" r="2.6" fill="#fbbf24" stroke="#0f766e" stroke-width="1"/>
+  <circle cx="24" cy="28.5" r="2.6" fill="#fbbf24" stroke="#0f766e" stroke-width="1"/>
 </svg>

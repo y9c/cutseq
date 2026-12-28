@@ -17,75 +17,409 @@
 </head>
 <body>
 <header class="site-header">
-  <div class="site-title-box"><a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a></div>
-  <div class="site-aux"><a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">View on GitHub</a></div>
+  <button id="nav-toggle" class="icon-btn nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="site-title-box">
+    <a class="site-title" href="index.html"><img class="site-logo" src="logo.svg" alt="cutseq logo"><span>cutseq</span></a>
+    <span class="site-badge">cutadapt compiler</span>
+  </div>
+  <div class="site-aux">
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle theme"></button>
+    <a href="https://github.com/y9c/cutseq" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.1c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>View on GitHub</span>
+    </a>
+  </div>
+  <div id="read-progress" class="read-progress" aria-hidden="true"></div>
 </header>
+
 <div class="site-shell">
   <nav class="site-nav" aria-label="Main">
     <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="site-search" class="site-search-input" type="search" placeholder="Search docs&hellip;" autocomplete="off">
+      <span class="search-kbd">/</span>
       <div id="site-search-results" class="site-search-results" role="listbox" hidden></div>
     </div>
+    <div class="nav-section-label">Documentation</div>
     <ul class="nav-list">
-      <li class="nav-item"><a href="index.html">Home</a></li>
-      <li class="nav-item active"><a aria-current="page" href="quickstart.html">Quick Start</a></li>
-      <li class="nav-item"><a href="adapters.html">Adapter Schemes</a></li>
-      <li class="nav-item"><a href="rename.html">Read Name Renaming</a></li>
+      <li class="nav-item"><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7 9 7V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a></li>
+      <li class="nav-item active"><a aria-current="page" href="quickstart.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Quick Start</a></li>
+      <li class="nav-item"><a href="adapters.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="16" height="4" rx="1"/></svg>Adapter Schemes</a></li>
+      <li class="nav-item"><a href="rename.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>Read Name Renaming</a></li>
     </ul>
+    <div class="nav-meta-card">
+      <strong>On this page</strong>
+      Grammar rules, live scheme dissector, compiler flow, and QC discard tags.
+    </div>
   </nav>
+
   <div class="site-main">
     <main class="site-content" id="content">
-<h1 id="quick-start">Quick Start</h1>
-<h2 id="installation">Installation</h2>
-<pre><code class="language-bash">pip install cutseq</code></pre>
-<h2 id="basic-usage">Basic Usage</h2>
-<p>Trim adapters using a built-in scheme:</p>
-<pre><code class="language-bash">cutseq -A TAKARAV3 test_R1.fq.gz test_R2.fq.gz</code></pre>
-<p>Or specify a custom adapter scheme in the grammar format:</p>
-<pre><code class="language-bash">cutseq -A "ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC" test_R1.fq.gz test_R2.fq.gz</code></pre>
-<p><img src="explain_library.png" alt=""></p>
-<p>The scheme string describes the structure of your library. It is a <strong>top-strand molecular map</strong>: write the library as one DNA strand, 5' to 3', with no spaces:</p>
-<ul><li>The part <strong>left of <code>+</code> <code>-</code> <code>:</code></strong> is read by Read 1 as-is (R1 sees the top strand 5' -&gt; 3').</li><li>The part <strong>right of <code>+</code> <code>-</code> <code>:</code></strong> is the molecule's 3' continuation (top strand, 5' -&gt; 3'); Read 2 sequences the bottom strand, so it is matched as the reverse complement of that part (e.g. a right-hand <code>AGATCGGAAGAGCACACGTC</code> is matched on Read 2 as <code>GACGTGTGCTCTTCCGATCT</code>).</li><li>Uppercase <code>ACGT...</code> (between the two lowercase edges): the read-internal <strong>insert region</strong> &mdash; a fixed uppercase run directly adjacent to a lowercase edge is an <strong>inline barcode</strong> (matched &amp; captured), any other fixed uppercase run is an <strong>adapter</strong> (matched &amp; trimmed).</li><li>Lowercase <code>acgt...</code>: a <strong>read-external</strong> sequencing primer / flowcell / outer edge &mdash; it is NOT part of the read, so the read starts after it (the run is skipped, never matched, captured or trimmed).</li><li><code>NNNNN</code> / <code>N8</code>: UMI sequences (captured into the read name)</li><li><code>XXXXXX</code> / <code>X8</code>: masked sequences (trimmed, not captured)</li><li>Case may <strong>not</strong> be mixed inside one feature: lowercase and uppercase blocks must be cleanly separated (<code>lower|upper|lower</code>); a run that flips case more than once (e.g. <code>ACtaGT</code>) is rejected.</li><li><code>+</code> <code>-</code> <code>:</code> in the middle: library strand semantics (+ sense, - antisense, : unstranded). They do not change what is trimmed — adapter trimming is orientation-agnostic — and are only consulted by <code>--auto-rc</code> (single-end).</li></ul>
-<p>Numeric shorthand (<code>N8</code>, <code>X6</code>) is equivalent to the expanded run form (<code>NNNNNNNN</code>, <code>XXXXXX</code>).</p>
-<h2 id="customizing-read-names">Customizing read names</h2>
-<p>Captured UMIs/barcodes are appended to the read name by default (legacy naming, e.g. <code>@READID_CTATTAAAAA</code>). Customize with <code>--rename</code> (<code>--name-format</code> is an alias). It supports cutadapt's brace variables plus <strong>positional captures</strong>: <code>{1}</code>, <code>{2}</code>, ... reference the individual UMIs / inline barcodes in scheme order, with transform functions (<code>rc({1})</code>, <code>upper(RC({2}))</code>, <code>canon({1})</code>, <code>left({2},6)</code>, <code>slice({1},1,4)</code>, ...).</p>
-<pre><code class="language-bash"># Label each captured part
+      <div class="page-hero">
+        <div class="page-eyebrow"><span class="dot"></span> Getting Started</div>
+        <h1 id="quick-start">Quick Start</h1>
+        <p class="page-lead">Install CutSeq, express your entire NGS library prep as a single top-strand scheme, and run trimming, UMI capture, and QC filtering in one pass.</p>
+      </div>
+
+      <h2 id="installation">Installation</h2>
+      <pre><code class="language-bash">pip install cutseq</code></pre>
+
+      <h2 id="basic-usage">Basic Usage</h2>
+      <p>Trim adapters using a built-in scheme:</p>
+      <pre><code class="language-bash">cutseq -A TAKARAV3 test_R1.fq.gz test_R2.fq.gz</code></pre>
+      <p>Or specify a custom adapter scheme in the grammar format:</p>
+      <pre><code class="language-bash">cutseq -A "ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC" test_R1.fq.gz test_R2.fq.gz</code></pre>
+
+      <!-- Animated Top-Strand Molecular Map SVG -->
+      <div class="diagram-card reveal">
+        <div class="diagram-header">
+          <span class="diagram-title"><span class="live-dot"></span> Interactive Top-Strand Grammar Map (5&prime; &rarr; 3&prime;)</span>
+          <button type="button" class="diagram-ctrl" data-toggle-anim="qs-grammar-svg">Pause</button>
+        </div>
+        <div class="diagram-body">
+          <svg id="qs-grammar-svg" viewBox="0 0 820 206" role="img" aria-label="Animated top-strand molecular map showing lowercase external edges, inline barcodes, adapters, UMI capture, mask, insert marker, and R1/R2 read directions">
+            <defs>
+              <marker id="qs-arr-r1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#0d9488"/>
+              </marker>
+              <marker id="qs-arr-r2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <!-- R1 orientation arrow above -->
+            <path d="M 148 34 L 402 34" fill="none" stroke="#0d9488" stroke-width="2.2" class="anim-flow" marker-end="url(#qs-arr-r1)"/>
+            <text x="275" y="24" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#0f766e">R1 reads as-is (5&prime; &rarr; 3&prime; top strand)</text>
+
+            <!-- R2 orientation arrow below -->
+            <path d="M 672 152 L 424 152" fill="none" stroke="#d97706" stroke-width="2.2" class="anim-flow" marker-end="url(#qs-arr-r2)"/>
+            <text x="548" y="170" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="700" fill="#b45309">R2 matched as reverse complement (bottom strand)</text>
+
+            <!-- Spine -->
+            <line x1="24" y1="90" x2="796" y2="90" stroke="var(--cs-border-strong)" stroke-width="10" stroke-linecap="round"/>
+            <text x="16" y="94" font-size="11" font-weight="700" fill="var(--cs-muted)" text-anchor="end">5&prime;</text>
+            <text x="804" y="94" font-size="11" font-weight="700" fill="var(--cs-muted)">3&prime;</text>
+
+            <!-- Left lowercase primer (external, skipped) -->
+            <rect x="28" y="68" width="112" height="44" rx="7" fill="rgba(129,140,248,0.14)" stroke="#6366f1" stroke-width="1.4" stroke-dasharray="5 3"/>
+            <text x="84" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#4f46e5">acgt...</text>
+            <text x="84" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="600" fill="#6366f1">external (skip)</text>
+
+            <!-- Read-start boundary tick -->
+            <line x1="145" y1="48" x2="145" y2="132" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="145" y="143" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#6366f1">R1 start</text>
+
+            <!-- Inline barcode -->
+            <rect x="150" y="68" width="84" height="44" rx="7" fill="#fef08a" stroke="#ca8a04" stroke-width="1.4"/>
+            <text x="192" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#854d0e">ATCACG</text>
+            <text x="192" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#a16207">inline BC</text>
+
+            <!-- UMI -->
+            <rect x="240" y="68" width="76" height="44" rx="7" fill="#bae6fd" stroke="#0284c7" stroke-width="1.4"/>
+            <text x="278" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="800" fill="#0c4a6e">N8</text>
+            <text x="278" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#0369a1">UMI {1}</text>
+
+            <!-- Adapter -->
+            <rect x="322" y="68" width="60" height="44" rx="7" fill="#99e6da" stroke="#0d9488" stroke-width="1.3"/>
+            <text x="352" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#0f2e2b">ACGT</text>
+            <text x="352" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#0f766e">adapter</text>
+
+            <!-- Insert marker (pulsing) -->
+            <g class="anim-pulse">
+              <rect x="388" y="62" width="44" height="56" rx="10" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+              <text x="410" y="88" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="16" font-weight="800" fill="#9a3412">+</text>
+              <text x="410" y="106" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#c2410c">insert</text>
+            </g>
+
+            <!-- Mask -->
+            <rect x="438" y="68" width="66" height="44" rx="7" fill="#e2e8f0" stroke="#64748b" stroke-width="1.3"/>
+            <text x="471" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="800" fill="#334155">X6</text>
+            <text x="471" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#475569">mask</text>
+
+            <!-- Right UMI -->
+            <rect x="510" y="68" width="76" height="44" rx="7" fill="#bae6fd" stroke="#0284c7" stroke-width="1.4"/>
+            <text x="548" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11.5" font-weight="800" fill="#0c4a6e">N5</text>
+            <text x="548" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#0369a1">UMI {2}</text>
+
+            <!-- Right Inline BC -->
+            <rect x="592" y="68" width="76" height="44" rx="7" fill="#fef08a" stroke="#ca8a04" stroke-width="1.4"/>
+            <text x="630" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#854d0e">GTTC</text>
+            <text x="630" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.2" font-weight="700" fill="#a16207">inline BC</text>
+
+            <!-- Read-end boundary tick -->
+            <line x1="674" y1="48" x2="674" y2="132" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <text x="674" y="143" text-anchor="middle" font-family="system-ui,sans-serif" font-size="8.5" font-weight="700" fill="#6366f1">R2 start</text>
+
+            <!-- Right lowercase primer (external, skipped) -->
+            <rect x="680" y="68" width="112" height="44" rx="7" fill="rgba(129,140,248,0.14)" stroke="#6366f1" stroke-width="1.4" stroke-dasharray="5 3"/>
+            <text x="736" y="87" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" font-weight="700" fill="#4f46e5">agat...</text>
+            <text x="736" y="102" text-anchor="middle" font-family="system-ui,sans-serif" font-size="9.5" font-weight="600" fill="#6366f1">external (skip)</text>
+
+            <text x="410" y="194" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10.5" fill="var(--cs-muted)">Clean case boundaries: <tspan font-family="ui-monospace,Menlo,monospace" font-weight="700">lower | UPPER | lower</tspan> &mdash; adjacent uppercase runs to lowercase edges are inline barcodes.</text>
+          </svg>
+        </div>
+      </div>
+
+      <figure class="figure-frame reveal">
+        <img src="explain_library.png" alt="Visual guide explaining CutSeq top-strand library scheme format">
+        <figcaption>Top-strand schematic: left of the insert marker maps to R1 as-is; right of the marker is reverse-complemented for R2.</figcaption>
+      </figure>
+
+      <!-- Interactive Live Scheme Grammar Dissector -->
+      <div class="playground-card reveal" id="scheme-playground">
+        <div class="playground-bar">
+          <span class="playground-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cs-primary)" stroke-width="2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+            Live Scheme Dissector
+          </span>
+          <div class="playground-presets">
+            <button type="button" class="preset-chip is-active" data-scheme-preset="ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC">TAKARAV3</button>
+            <button type="button" class="preset-chip" data-scheme-preset="gacgtgtgctcttccgatctNNNNNNNNNNNXXXXX+XXagatcggaagagcgtcgtgt">Lowercase edge</button>
+            <button type="button" class="preset-chip" data-scheme-preset="acgtATCACGNNNNN+NNNNNGTTCagatcg">Inline BC</button>
+            <button type="button" class="preset-chip" data-scheme-preset="AAGCAGTGGTATCAACGCAGAGTGAATGGG...GGG:N12AGTCGTACGCCGATGCGAAACATCGGCCACN8">DBiT-seq (short)</button>
+          </div>
+        </div>
+        <div class="playground-body">
+          <label class="pg-label" for="scheme-input">Paste or edit any scheme string</label>
+          <input id="scheme-input" class="pg-input" type="text" value="ACACGACGCTCTTCCGATCTXXX-XXXXXXNNNNNNNNAGATCGGAAGAGCACACGTC" spellcheck="false" autocomplete="off">
+          <div id="scheme-tokens" class="pg-tokens"></div>
+          <div id="scheme-summary" class="pg-output"></div>
+        </div>
+      </div>
+
+      <p>The scheme string describes the structure of your library. It is a <strong>top-strand molecular map</strong>: write the library as one DNA strand, 5' to 3', with no spaces:</p>
+      <ul>
+        <li>The part <strong>left of <code>+</code> <code>-</code> <code>:</code></strong> is read by Read 1 as-is (R1 sees the top strand 5' -&gt; 3').</li>
+        <li>The part <strong>right of <code>+</code> <code>-</code> <code>:</code></strong> is the molecule's 3' continuation (top strand, 5' -&gt; 3'); Read 2 sequences the bottom strand, so it is matched as the reverse complement of that part (e.g. a right-hand <code>AGATCGGAAGAGCACACGTC</code> is matched on Read 2 as <code>GACGTGTGCTCTTCCGATCT</code>).</li>
+        <li>Uppercase <code>ACGT...</code> (between the two lowercase edges): the read-internal <strong>insert region</strong> &mdash; a fixed uppercase run directly adjacent to a lowercase edge is an <strong>inline barcode</strong> (matched &amp; captured), any other fixed uppercase run is an <strong>adapter</strong> (matched &amp; trimmed).</li>
+        <li>Lowercase <code>acgt...</code>: a <strong>read-external</strong> sequencing primer / flowcell / outer edge &mdash; it is NOT part of the read, so the read starts after it (the run is skipped, never matched, captured or trimmed).</li>
+        <li><code>NNNNN</code> / <code>N8</code>: UMI sequences (captured into the read name)</li>
+        <li><code>XXXXXX</code> / <code>X8</code>: masked sequences (trimmed, not captured)</li>
+        <li>Case may <strong>not</strong> be mixed inside one feature: lowercase and uppercase blocks must be cleanly separated (<code>lower|upper|lower</code>); a run that flips case more than once (e.g. <code>ACtaGT</code>) is rejected.</li>
+        <li><code>+</code> <code>-</code> <code>:</code> in the middle: library strand semantics (+ sense, - antisense, : unstranded). They do not change what is trimmed &mdash; adapter trimming is orientation-agnostic &mdash; and are only consulted by <code>--auto-rc</code> (single-end).</li>
+      </ul>
+      <p>Numeric shorthand (<code>N8</code>, <code>X6</code>) is equivalent to the expanded run form (<code>NNNNNNNN</code>, <code>XXXXXX</code>).</p>
+
+      <h2 id="customizing-read-names">Customizing read names</h2>
+      <p>Captured UMIs/barcodes are appended to the read name by default (legacy naming, e.g. <code>@READID_CTATTAAAAA</code>). Customize with <code>--rename</code> (<code>--name-format</code> is an alias). It supports cutadapt's brace variables plus <strong>positional captures</strong>: <code>{1}</code>, <code>{2}</code>, ... reference the individual UMIs / inline barcodes in scheme order, with transform functions (<code>rc({1})</code>, <code>upper(RC({2}))</code>, <code>canon({1})</code>, <code>left({2},6)</code>, <code>slice({1},1,4)</code>, ...).</p>
+      <pre><code class="language-bash"># Label each captured part
 cutseq -A INLINE --rename '{id}_BC1:{1}_BC2:{2}_umi:rc({3})' test_R1.fq.gz test_R2.fq.gz
 
 # Same effect as the old --capture-separator ':' (insert ':' between captures)
 cutseq -A INLINE --rename '{id}:{1}:{2}' test_R1.fq.gz test_R2.fq.gz</code></pre>
-<p>See the full <a href="rename.html">Read Name Renaming</a> reference for the complete function list and paired-end (<code>{r1.1}</code> / <code>{r2.1}</code>) behavior.</p>
-<p>Defaults reproduce legacy output byte-for-byte.</p>
-<h2 id="inline-barcode-detection">Inline-barcode detection (lowercase edges)</h2>
-<p>Within the read-internal <strong>insert region</strong> (between the two lowercase read-external edges), a <strong>fixed uppercase run directly adjacent to a lowercase edge</strong> is an inline barcode (matched &amp; captured); any other fixed uppercase run is an ordinary adapter (matched &amp; trimmed). This is a structural grammar rule &mdash; it no longer relies on a primer database.</p>
-<p>The built-in Illumina / BGI primer list (<code>cutseq --list-primers</code>) is kept as a <strong>knowledge base / diagnostic only</strong>: it is never used to change trimming or matching. When a lowercase run matches a known primer, CutSeq logs &ldquo;looks like known sequencing primer &hellip;&rdquo;; otherwise it logs &ldquo;is not in the known primer list; confirm it is a sequencing primer / external region&rdquo;.</p>
-<pre><code class="language-bash"># List the known sequencing primers (diagnostic only; never changes trimming or matching)
+      <p>See the full <a href="rename.html">Read Name Renaming</a> reference for the complete function list and paired-end (<code>{r1.1}</code> / <code>{r2.1}</code>) behavior.</p>
+      <p>Defaults reproduce legacy output byte-for-byte.</p>
+
+      <h2 id="inline-barcode-detection">Inline-barcode detection (lowercase edges)</h2>
+      <p>Within the read-internal <strong>insert region</strong> (between the two lowercase read-external edges), a <strong>fixed uppercase run directly adjacent to a lowercase edge</strong> is an inline barcode (matched &amp; captured); any other fixed uppercase run is an ordinary adapter (matched &amp; trimmed). This is a structural grammar rule &mdash; it no longer relies on a primer database.</p>
+      <p>The built-in Illumina / BGI primer list (<code>cutseq --list-primers</code>) is kept as a <strong>knowledge base / diagnostic only</strong>: it is never used to change trimming or matching. When a lowercase run matches a known primer, CutSeq logs &ldquo;looks like known sequencing primer &hellip;&rdquo;; otherwise it logs &ldquo;is not in the known primer list; confirm it is a sequencing primer / external region&rdquo;.</p>
+      <pre><code class="language-bash"># List the known sequencing primers (diagnostic only; never changes trimming or matching)
 cutseq --list-primers</code></pre>
-<h2 id="scheme-grammar-example">Scheme grammar example</h2>
-<p>Lowercase outer primers with an insert region embedded in one scheme (single-end):</p>
-<pre><code class="language-bash"># gacgt&hellip;   lowercase = read-external read-1 / read-2 sequencing primers, skipped (read starts after them).
+
+      <h2 id="scheme-grammar-example">Scheme grammar example</h2>
+      <p>Lowercase outer primers with an insert region embedded in one scheme (single-end):</p>
+      <pre><code class="language-bash"># gacgt&hellip;   lowercase = read-external read-1 / read-2 sequencing primers, skipped (read starts after them).
 # N11 = 11-nt UMI (captured &amp; kept; fixed width, padded with N if short) &middot; X5 = 5-nt mask (trimmed)
 # + = insert marker between the two arms &middot; XX = the R2-side 2-nt mask &middot; agatcg&hellip; = read-2 primer.
 # Single-end starts after the left lowercase primer and extracts the 11-nt UMI (no primer flag).
 cutseq -A 'gacgtgtgctcttccgatctNNNNNNNNNNNXXXXX+XXagatcggaagagcgtcgtgt' \
   -R '{id}_umi:{1}' R1.fq.gz</code></pre>
-<h2 id="discarding-reads-with-a-reason-tag">Discarding reads with a reason tag</h2>
-<p>A single discard output captures all reads that fail QC, with the reason in the read name:</p>
-<pre><code class="language-bash">cutseq -A SMALLRNA -d discard_R1.fq.gz discard_R2.fq.gz \
+
+      <h2 id="discarding-reads-with-a-reason-tag">Discarding reads with a reason tag</h2>
+      <p>A single discard output captures all reads that fail QC, with the reason in the read name:</p>
+      <pre><code class="language-bash">cutseq -A SMALLRNA -d discard_R1.fq.gz discard_R2.fq.gz \
     --min-length 20 --max-n 5 --min-avg-quality 20 \
     test_R1.fq.gz test_R2.fq.gz</code></pre>
-<p>Discarded reads carry a <code>reason=...</code> tag:</p>
-<ul><li><code>reason=too_short</code> — shorter than <code>--min-length</code> after trimming</li><li><code>reason=too_many_n</code> — exceeds <code>--max-n</code></li><li><code>reason=low_quality</code> — mean Phred quality below <code>--min-avg-quality</code></li><li><code>reason=no_barcode</code> — missing an expected inline barcode (only with <code>--ensure-inline-barcode</code>)</li></ul>
-<p><code>--ensure-inline-barcode</code> requires the scheme to declare inline barcodes. When no <code>-d</code>/<code>-O</code> is given, discard files are auto-named from the input files.</p>
-<h2 id="how-it-works">How it works</h2>
-<p>A scheme is compiled once into a lazy graph of native cutadapt modifiers and executed in a single pass. The token-kind registry and phase order are data-driven, so the engine is easy to extend with new scheme elements. Read boundaries come from the scheme's lowercase runs (a lowercase ACGT run is read-external, so the read starts after it). See the <a href="https://cutseq.yech.science">documentation</a> for details.</p>
+
+      <!-- Animated QC Discard Funnel SVG -->
+      <div class="diagram-card reveal">
+        <div class="diagram-header">
+          <span class="diagram-title"><span class="live-dot"></span> Single-Pass QC Routing &amp; Discard Reasons</span>
+        </div>
+        <div class="diagram-body">
+          <svg viewBox="0 0 800 176" role="img" aria-label="Animated QC routing diagram showing trimmed reads passing to output or branching to discard with reason tags">
+            <defs>
+              <marker id="qc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#0d9488"/>
+              </marker>
+              <marker id="qc-arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#d97706"/>
+              </marker>
+            </defs>
+            <rect x="20" y="62" width="135" height="50" rx="10" fill="var(--cs-primary-ghost)" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="87" y="84" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="750" fill="var(--cs-heading)">Raw Reads</text>
+            <text x="87" y="100" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="var(--cs-muted)">R1 + R2 (.fq.gz)</text>
+
+            <path d="M155 87 L214 87" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#qc-arr)"/>
+
+            <rect x="218" y="54" width="160" height="66" rx="12" fill="#0d9488"/>
+            <text x="298" y="82" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12.5" font-weight="800" fill="#fff">CutSeq + QC Gate</text>
+            <text x="298" y="100" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#ccfbf1">trim &rarr; rename &rarr; check</text>
+
+            <!-- Pass branch -->
+            <path d="M378 72 C 425 72, 430 42, 480 42" fill="none" stroke="#0d9488" stroke-width="2.2" class="anim-flow" marker-end="url(#qc-arr)"/>
+            <rect x="486" y="18" width="286" height="48" rx="10" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.5"/>
+            <text x="506" y="39" font-family="system-ui,sans-serif" font-size="12" font-weight="750" fill="#059669">&#10003; Kept output (trimmed R1/R2)</text>
+            <text x="506" y="55" font-family="ui-monospace,Menlo,monospace" font-size="10" fill="var(--cs-muted)">clean inserts + captured barcodes/UMIs</text>
+
+            <!-- Fail branch -->
+            <path d="M378 102 C 425 102, 430 132, 480 132" fill="none" stroke="#d97706" stroke-width="2" class="anim-flow" marker-end="url(#qc-arr-warn)"/>
+            <rect x="486" y="88" width="286" height="76" rx="10" fill="rgba(245,158,11,0.09)" stroke="#d97706" stroke-width="1.4"/>
+            <text x="506" y="108" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="#b45309">Discard file (-d) with reason tag</text>
+            <text x="506" y="128" font-family="ui-monospace,Menlo,monospace" font-size="9.8" fill="var(--cs-text)">reason=too_short &nbsp;|&nbsp; reason=too_many_n</text>
+            <text x="506" y="146" font-family="ui-monospace,Menlo,monospace" font-size="9.8" fill="var(--cs-text)">reason=low_quality | reason=no_barcode</text>
+          </svg>
+        </div>
+      </div>
+
+      <p>Discarded reads carry a <code>reason=...</code> tag:</p>
+      <ul>
+        <li><code>reason=too_short</code> &mdash; shorter than <code>--min-length</code> after trimming</li>
+        <li><code>reason=too_many_n</code> &mdash; exceeds <code>--max-n</code></li>
+        <li><code>reason=low_quality</code> &mdash; mean Phred quality below <code>--min-avg-quality</code></li>
+        <li><code>reason=no_barcode</code> &mdash; missing an expected inline barcode (only with <code>--ensure-inline-barcode</code>)</li>
+      </ul>
+      <p><code>--ensure-inline-barcode</code> requires the scheme to declare inline barcodes. When no <code>-d</code>/<code>-O</code> is given, discard files are auto-named from the input files.</p>
+
+      <h2 id="how-it-works">How it works</h2>
+      <!-- Animated Compiler Pipeline SVG -->
+      <div class="diagram-card reveal">
+        <div class="diagram-header">
+          <span class="diagram-title"><span class="live-dot"></span> CutSeq Compiler Architecture</span>
+        </div>
+        <div class="diagram-body">
+          <svg viewBox="0 0 800 112" role="img" aria-label="Animated compiler pipeline from scheme string to tokenizer, read plan, modifier graph, and single cutadapt pass">
+            <defs>
+              <marker id="cp-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M0 1 L10 5 L0 9 z" fill="#0d9488"/>
+              </marker>
+            </defs>
+            <rect x="12" y="24" width="130" height="62" rx="10" fill="var(--cs-bg-soft)" stroke="var(--cs-border-strong)" stroke-width="1.4"/>
+            <text x="77" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-heading)">1. Scheme</text>
+            <text x="77" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-muted)">top-strand DNA</text>
+
+            <path d="M142 55 L170 55" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#cp-arr)"/>
+
+            <rect x="174" y="24" width="132" height="62" rx="10" fill="var(--cs-bg-soft)" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="240" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-heading)">2. Tokenizer</text>
+            <text x="240" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-muted)">grammar.py</text>
+
+            <path d="M306 55 L334 55" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#cp-arr)"/>
+
+            <rect x="338" y="24" width="132" height="62" rx="10" fill="var(--cs-bg-soft)" stroke="#0d9488" stroke-width="1.4"/>
+            <text x="404" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-heading)">3. Read Plan</text>
+            <text x="404" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-muted)">readplan.py</text>
+
+            <path d="M470 55 L498 55" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#cp-arr)"/>
+
+            <rect x="502" y="24" width="136" height="62" rx="10" fill="var(--cs-primary-ghost)" stroke="#0d9488" stroke-width="1.6"/>
+            <text x="570" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="750" fill="var(--cs-primary-strong)">4. Modifier Graph</text>
+            <text x="570" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="var(--cs-muted)">lazy emitters</text>
+
+            <path d="M638 55 L666 55" stroke="#0d9488" stroke-width="2" class="anim-flow" marker-end="url(#cp-arr)"/>
+
+            <rect x="670" y="24" width="118" height="62" rx="10" fill="#0d9488"/>
+            <text x="729" y="51" text-anchor="middle" font-family="system-ui,sans-serif" font-size="11.5" font-weight="800" fill="#fff">5. Execute</text>
+            <text x="729" y="69" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="9.5" fill="#ccfbf1">1 cutadapt pass</text>
+          </svg>
+        </div>
+      </div>
+
+      <p>A scheme is compiled once into a lazy graph of native cutadapt modifiers and executed in a single pass. The token-kind registry and phase order are data-driven, so the engine is easy to extend with new scheme elements. Read boundaries come from the scheme's lowercase runs (a lowercase ACGT run is read-external, so the read starts after it). See the <a href="https://cutseq.yech.science">documentation</a> for details.</p>
     </main>
   </div>
 </div>
+
 <footer class="site-footer">
   <p>Copyright &copy; 2021-2026, Chang Ye</p>
-  <a href="#content" class="back-to-top" id="back-to-top">Back to top</a>
+  <a href="#content" class="back-to-top" id="back-to-top">&uarr; Back to top</a>
 </footer>
+
+<script>
+(function () {
+  var inp = document.getElementById('scheme-input');
+  var tokHost = document.getElementById('scheme-tokens');
+  var sumHost = document.getElementById('scheme-summary');
+  if (!inp || !tokHost || !sumHost) return;
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function rc(seq) {
+    var map = { A:'T', T:'A', C:'G', G:'C', a:'t', t:'a', c:'g', g:'c', N:'N', n:'n' };
+    return seq.split('').reverse().map(function (c) { return map[c] || c; }).join('');
+  }
+
+  function tokenize(raw) {
+    var s = (raw || '').replace(/\s+/g, '');
+    var tokens = [];
+    var re = /([AGT]\.\.\.[AGT]|[NX]\d+|[N]+|[X]+|[+\-:]|[a-z]+|[A-Z]+)/g;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+      var val = m[1];
+      if (/^[+\-:]$/.test(val)) tokens.push({ cls: 'insert', label: 'insert', val: val });
+      else if (/^[AGT]\.\.\.[AGT]$/.test(val)) tokens.push({ cls: 'poly', label: 'poly-tail', val: val });
+      else if (/^N(\d+|N*)$/.test(val)) tokens.push({ cls: 'umi', label: 'UMI', val: val });
+      else if (/^X(\d+|X*)$/.test(val)) tokens.push({ cls: 'mask', label: 'mask', val: val });
+      else if (/^[a-z]+$/.test(val)) tokens.push({ cls: 'ext', label: 'external', val: val });
+      else tokens.push({ cls: 'adp', label: 'adapter', val: val });
+    }
+    var cap = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      if (t.cls === 'adp') {
+        var prevExt = i > 0 && tokens[i - 1].cls === 'ext';
+        var nextExt = i + 1 < tokens.length && tokens[i + 1].cls === 'ext';
+        if (prevExt || nextExt) {
+          t.cls = 'inline';
+          t.label = 'inline BC';
+        }
+      }
+      if (t.cls === 'umi' || t.cls === 'inline') {
+        cap++;
+        t.label += ' {' + cap + '}';
+      }
+    }
+    return tokens;
+  }
+
+  function render() {
+    var toks = tokenize(inp.value);
+    if (!toks.length) {
+      tokHost.innerHTML = '<span style="color:var(--cs-muted);font-size:0.84rem;">Type a scheme string above to inspect its tokens.</span>';
+      sumHost.innerHTML = '';
+      return;
+    }
+    tokHost.innerHTML = toks.map(function (t) {
+      return '<span class="pg-tok ' + t.cls + '"><small>' + esc(t.label) + '</small>' + esc(t.val) + '</span>';
+    }).join('');
+    var insIdx = toks.findIndex(function (t) { return t.cls === 'insert'; });
+    var r1Side = insIdx === -1 ? toks : toks.slice(0, insIdx);
+    var r2Side = insIdx === -1 ? [] : toks.slice(insIdx + 1);
+    var r2Preview = r2Side.filter(function (t) { return t.cls === 'adp' || t.cls === 'inline'; })
+      .map(function (t) { return rc(t.val.toUpperCase()).slice(0, 20); }).join(' · ');
+    var caps = toks.filter(function (t) { return t.cls === 'umi' || t.cls === 'inline'; }).length;
+    sumHost.innerHTML =
+      '<div class="pg-out-row"><span class="pg-mate-tag">R1 arm</span><span>' + r1Side.length + ' token(s) read 5&prime;&rarr;3&prime; as-is</span></div>' +
+      '<div class="pg-out-row"><span class="pg-mate-tag r2">R2 arm</span><span>' + r2Side.length + ' token(s)' + (r2Preview ? ' &middot; RC sample: <code>' + esc(r2Preview) + '</code>' : '') + '</span></div>' +
+      '<div class="pg-out-row"><span class="pg-mate-tag">Captures</span><span>' + caps + ' rename capture slot(s) ({1}&hellip;{' + (caps || '0') + '})</span></div>';
+  }
+
+  inp.addEventListener('input', render);
+  document.querySelectorAll('[data-scheme-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-scheme-preset]').forEach(function (b) { b.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      inp.value = btn.getAttribute('data-scheme-preset');
+      render();
+    });
+  });
+  render();
+})();
+</script>
 <script src="assets/js/site.js"></script>
 </body>
 </html>
