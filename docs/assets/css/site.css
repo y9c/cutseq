@@ -403,12 +403,11 @@ svg { display: block; }
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.5rem 0.72rem;
+  padding: 0.5rem 0.75rem;
   color: var(--cs-text);
   font-size: 0.9rem;
   font-weight: 550;
-  border-left: 3px solid transparent;
-  border-radius: 0 var(--cs-radius-sm) var(--cs-radius-sm) 0;
+  border-radius: var(--cs-radius-sm);
   transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
 }
 .nav-item a svg { width: 16px; height: 16px; flex: none; opacity: 0.72; }
@@ -422,7 +421,6 @@ svg { display: block; }
 .nav-item.active a {
   color: var(--cs-primary-strong);
   font-weight: 700;
-  border-left-color: var(--cs-primary);
   background: var(--cs-primary-ghost);
   box-shadow: inset 0 0 0 1px var(--cs-primary-ghost-2);
 }
@@ -515,7 +513,7 @@ svg { display: block; }
   font-size: 0.85rem;
   color: var(--cs-text);
 }
-.search-result-item { border-left: 3px solid transparent; transition: background 0.1s ease; }
+.search-result-item { border-radius: 6px; transition: background 0.1s ease; }
 .search-result-item strong { display: block; color: var(--cs-primary-strong); font-weight: 700; }
 .search-result-item .sr-snippet {
   display: block;
@@ -527,7 +525,6 @@ svg { display: block; }
 .search-result-item:hover,
 .search-result-item.is-active {
   background: var(--cs-primary-ghost);
-  border-left-color: var(--cs-primary);
   text-decoration: none;
 }
 .search-results-empty { color: var(--cs-muted); }
@@ -899,9 +896,9 @@ svg { display: block; }
   background: var(--cs-surface);
   box-shadow: var(--cs-shadow-xs);
 }
-.compare-card.bad { border-top: 3px solid #f43f5e; }
+.compare-card.bad { border-color: color-mix(in srgb, #f43f5e 30%, var(--cs-border)); }
 .compare-card.good {
-  border-top: 3px solid var(--cs-primary);
+  border-color: color-mix(in srgb, var(--cs-primary) 35%, var(--cs-border));
   background: linear-gradient(180deg, var(--cs-raise), var(--cs-surface) 55%);
 }
 .compare-card h3 {
@@ -1264,24 +1261,29 @@ svg { display: block; }
 
 /* ---- Callouts ----------------------------------------------------------- */
 .callout {
-  border-radius: 0 var(--cs-radius) var(--cs-radius) 0;
-  padding: 0.85rem 1.1rem 0.25rem;
+  border-radius: var(--cs-radius);
+  padding: 0.9rem 1.15rem 0.3rem;
   margin: 1.4rem 0;
   border: 1px solid var(--cs-border);
-  border-left: 4px solid transparent;
   box-shadow: var(--cs-shadow-xs);
 }
 .callout .callout-title {
-  font-weight: 800;
+  font-weight: 750;
   font-size: 0.74rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-bottom: 0.35rem;
 }
 .callout p { margin: 0 0 0.65rem; font-size: 0.93rem; }
-.callout.note { background: var(--cs-note-bg); border-left-color: var(--cs-note-border); }
+.callout.note {
+  background: var(--cs-note-bg);
+  border-color: color-mix(in srgb, var(--cs-note-border) 28%, var(--cs-border));
+}
 .callout.note .callout-title { color: var(--cs-note-border); }
-.callout.warning { background: var(--cs-warn-bg); border-left-color: var(--cs-warn-border); }
+.callout.warning {
+  background: var(--cs-warn-bg);
+  border-color: color-mix(in srgb, var(--cs-warn-border) 32%, var(--cs-border));
+}
 .callout.warning .callout-title { color: var(--cs-warn-border); }
 
 /* ---- Transform mini-cards (rename.html) --------------------------------- */
