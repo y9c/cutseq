@@ -1,4 +1,5 @@
 import logging
+from functools import lru_cache
 from importlib import resources
 
 try:
@@ -10,6 +11,7 @@ except ImportError:
 # It will contain shared classes and functions
 
 
+@lru_cache(maxsize=1)
 def _load_adapter_meta() -> dict:
     """Load the full adapters.toml (all sections + fields)."""
     try:

@@ -604,12 +604,13 @@ class _ConditionalCutter(_mods.SingleEndModifier):
         if self.length == 0:
             return read
         if self.conditional:
-            if self.requires_seq is not None:
+            req = self.requires_seq
+            if req is not None:
                 # strict per-chain gate: fire only if the preceding adapter
                 # (by sequence) matched on THIS read's walk
-                if not any(
-                    getattr(m.adapter, "sequence", None) == self.requires_seq
-                    for m in info.matches
+                matches = info.matches
+                if not matches or not any(
+                    getattr(m.adapter, "sequence", None) == req for m in matches
                 ):
                     return read
             elif not info.matches and len(read.sequence) < self.force_trim_min_length:
@@ -685,14 +686,14 @@ class _InlineCapture(_mods.SingleEndModifier):
             a._cs_label = label
 
     def _actual_seq(self, read, info):
-        matched = [
-            m
-            for m in info.matches
-            if getattr(m.adapter, "_cs_label", None) == self.label
-        ]
-        if not matched:
+        label = self.label
+        m = None
+        for cand in info.matches:
+            if getattr(cand.adapter, "_cs_label", None) == label:
+                m = cand
+                break
+        if m is None:
             return None
-        m = matched[0]
         try:
             length = m.removed_sequence_length()
         except Exception:
@@ -903,6 +904,10 @@ def _poly_seq(tok):
     return tok.value * max(tok.options.get("min_len") or MIN_POLY_LEN, 1)
 
 
+_POLY_HEAD_TRANS = {b: str.maketrans(b + "T", "T" + b) for b in "ACG"}
+_POLY_TAIL_TRANS = {b: str.maketrans(b + "A", "A" + b) for b in "CGT"}
+
+
 def _poly_head_trim_index(seq, base):
     """Index where a 5' run of *base* on *seq* ends (0 = no run to trim).
 
@@ -913,9 +918,11 @@ def _poly_head_trim_index(seq, base):
     """
     if base == "T":
         return poly_a_trim_index(seq, revcomp=True)
-    return poly_a_trim_index(
-        seq.translate(str.maketrans(base + "T", "T" + base)), revcomp=True
-    )
+    table = _POLY_HEAD_TRANS.get(base)
+    if table is None:
+        table = str.maketrans(base + "T", "T" + base)
+        _POLY_HEAD_TRANS[base] = table
+    return poly_a_trim_index(seq.translate(table), revcomp=True)
 
 
 def _poly_tail_trim_index(seq, base):
@@ -925,9 +932,11 @@ def _poly_tail_trim_index(seq, base):
     tail, so we map *base*<->A first (length-preserving)."""
     if base == "A":
         return poly_a_trim_index(seq, revcomp=False)
-    return poly_a_trim_index(
-        seq.translate(str.maketrans(base + "A", "A" + base)), revcomp=False
-    )
+    table = _POLY_TAIL_TRANS.get(base)
+    if table is None:
+        table = str.maketrans(base + "A", "A" + base)
+        _POLY_TAIL_TRANS[base] = table
+    return poly_a_trim_index(seq.translate(table), revcomp=False)
 
 
 def _mark_poly_front(tokens):

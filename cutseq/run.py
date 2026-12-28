@@ -74,7 +74,10 @@ class IsUntrimmedAny(Predicate):
         return f"IsUntrimmedAny(ref_adapters={self.ref_adapters!r})"
 
     def test(self, read, info):
-        matched = [m.adapter for m in info.matches]
+        matches = info.matches
+        if not matches:
+            return bool(self.ref_adapters)
+        matched = {m.adapter for m in matches}
         return any(a not in matched for a in self.ref_adapters)
 
 
@@ -88,13 +91,11 @@ class LowAverageQuality(Predicate):
         return f"LowAverageQuality(min={self.min_avg_quality})"
 
     def test(self, read, info):
-        if len(read) == 0 or read.qualities is None:
+        n = len(read)
+        if n == 0 or read.qualities is None:
             return False
-        # Phred+33 encoding: each byte is ord(qual) - 33.
-        return (
-            sum(b - 33 for b in read.qualities.encode()) / len(read)
-            < self.min_avg_quality
-        )
+        # Phred+33 encoding: C-speed sum(bytes) avoids per-base Python subtraction.
+        return sum(read.qualities.encode()) < (self.min_avg_quality + 33) * n
 
 
 class NoCassette(Predicate):
