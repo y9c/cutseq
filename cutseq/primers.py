@@ -15,7 +15,6 @@ Sources:
 Sequences are stored 5' -> 3' in the top-strand orientation.
 """
 
-import logging
 
 # name -> 5'->3' sequence. Grouped by platform / library type.
 SEQUENCING_PRIMERS = {

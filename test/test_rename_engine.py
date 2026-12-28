@@ -590,3 +590,16 @@ if __name__ == "__main__":
                 print(f"FAIL {nm}")
                 traceback.print_exc()
     sys.exit(1 if failures else 0)
+
+
+def test_spawned_worker_restores_capture_recording(monkeypatch):
+    import pickle
+
+    monkeypatch.setattr(grammar, "_RENAME_NEEDS_CAPTURES", False)
+    scheme = _build_scheme(_SCHEME, CutadaptConfig())
+    for paired in (False, True):
+        for template in (None, "{id}_{1}"):
+            payload = pickle.dumps(scheme.renamer(paired, template))
+            grammar._RENAME_NEEDS_CAPTURES = False
+            pickle.loads(payload)
+            assert grammar._RENAME_NEEDS_CAPTURES

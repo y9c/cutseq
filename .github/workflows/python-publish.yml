@@ -30,6 +30,7 @@ jobs:
       - name: Install the project and run tests
         run: |
           uv sync
+          uv run python -m pyflakes cutseq/ test/
           uv run pytest test/ -q
       - name: Build wheel + sdist
         run: uv build

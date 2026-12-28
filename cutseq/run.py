@@ -17,7 +17,6 @@ from typing import Optional
 
 import cutadapt
 import dnaio
-from cutadapt.adapters import RightmostFrontAdapter
 from cutadapt.files import InputPaths, OutputFiles
 from cutadapt.json import dumps as json_dumps
 from cutadapt.pipeline import PairedEndPipeline, SingleEndPipeline

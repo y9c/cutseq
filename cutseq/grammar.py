@@ -356,7 +356,7 @@ def _diagnose_lowercase_runs(tokens):
     """
     import logging
 
-    from .primers import is_known_primer, primer_name
+    from .primers import primer_name
 
     for t in tokens:
         if t.kind != "inline":
@@ -1490,7 +1490,15 @@ def _resolve_field_value(kind, key, read, info, caps):
     return _native_value(kind, read, info)
 
 
-class _LabeledRenamer:
+class _CaptureRenamer:
+    def __setstate__(self, state):
+        # Spawned workers import grammar with capture recording disabled.
+        global _RENAME_NEEDS_CAPTURES
+        self.__dict__.update(state)
+        _RENAME_NEEDS_CAPTURES = True
+
+
+class _LabeledRenamer(_CaptureRenamer):
     """Pseudo-renamer (single-end) that resolves a parsed template."""
 
     def __init__(self, fields, template):
@@ -1511,7 +1519,7 @@ class _LabeledRenamer:
         return read
 
 
-class _LabeledPairedEndRenamer(_mods.PairedEndModifier):
+class _LabeledPairedEndRenamer(_CaptureRenamer, _mods.PairedEndModifier):
     """Paired-end renamer that resolves a parsed template per read."""
 
     def __init__(self, fields, template):
@@ -1578,7 +1586,7 @@ def _capture_join_template(labels):
     return "{id}_" + "".join("{" + str(i + 1) + "}" for i in range(len(labels)))
 
 
-class _DefaultMetadataSingleEndRenamer:
+class _DefaultMetadataSingleEndRenamer(_CaptureRenamer):
     """Single-end default renamer: join every capture in scheme written order."""
 
     def __init__(self, labels):
@@ -1603,7 +1611,7 @@ class _DefaultMetadataSingleEndRenamer:
         return read
 
 
-class _DefaultMetadataPairedEndRenamer(_mods.PairedEndModifier):
+class _DefaultMetadataPairedEndRenamer(_CaptureRenamer, _mods.PairedEndModifier):
     """Paired-end default renamer: join every capture in written order, taking
     each value from its anchor read (left -> R1, right -> R2) so a logical
     capture is written once, not as a read-through mirror duplicate."""
