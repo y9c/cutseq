@@ -25,12 +25,29 @@ def _load_adapter_meta() -> dict:
         raise e
 
 
+def _resolve_alias(adapter_info: dict, name: str):
+    """Follow ``alias_of`` chains safely (cycle-protected). Returns target dict
+    with a ``scheme`` key, or ``None`` if dangling/cyclic."""
+    seen = set()
+    cur = name
+    while cur and cur not in seen:
+        seen.add(cur)
+        entry = adapter_info.get(cur)
+        if not isinstance(entry, dict):
+            return None
+        if "scheme" in entry:
+            return entry
+        cur = entry.get("alias_of")
+    return None
+
+
 def load_adapters() -> dict:
     """Loads adapter definitions from the 'adapters.toml' file.
 
     Each ``[NAME]`` section with a ``scheme`` becomes a built-in name.
     A section with only ``alias_of = "TARGET"`` (and no scheme) resolves to
-    the target's scheme, so legacy names keep working after a rename.
+    the target's scheme (following multi-hop chains), so legacy names keep
+    working after renames. Dangling or cyclic aliases are skipped safely.
     """
     adapter_info = _load_adapter_meta()
     out = {}
@@ -40,10 +57,17 @@ def load_adapters() -> dict:
         if "scheme" in v:
             out[k] = v["scheme"]
         elif v.get("alias_of"):
-            out[k] = adapter_info.get(v["alias_of"], {}).get("scheme")
+            tgt = _resolve_alias(adapter_info, v["alias_of"])
+            if tgt is not None:
+                out[k] = tgt["scheme"]
+            else:
+                logging.warning(
+                    f"Skipping dangling/cyclic adapter alias '{k}' -> '{v.get('alias_of')}'"
+                )
     return out
 
 
+@lru_cache(maxsize=1)
 def load_adapters_no_auto_inline() -> frozenset:
     """Names of built-in schemes that must skip inline-barcode auto-detection.
 
@@ -52,7 +76,7 @@ def load_adapters_no_auto_inline() -> frozenset:
     reclassifies an uppercase run between two sequencing primers as an inline
     barcode — would mislabel genuine structural linkers. Each such scheme
     declares ``auto_inline = false`` in adapters.toml; this returns the set of
-    names that carry that flag (resolving ``alias_of`` chains).
+    uppercased names that carry that flag (resolving ``alias_of`` chains).
     """
     adapter_info = _load_adapter_meta()
     out = set()
@@ -61,45 +85,38 @@ def load_adapters_no_auto_inline() -> frozenset:
             continue
         marked = v.get("auto_inline") is False
         if marked and "scheme" in v:
-            out.add(k)
+            out.add(k.upper())
         elif marked and v.get("alias_of"):
-            tgt = adapter_info.get(v["alias_of"])
-            if tgt and "scheme" in tgt:
-                out.add(k)
+            tgt = _resolve_alias(adapter_info, v["alias_of"])
+            if tgt is not None:
+                out.add(k.upper())
     return frozenset(out)
 
 
 BUILDIN_ADAPTERS = load_adapters()
 
+_FQ_SUFFIXES = tuple(
+    f"{base}.{ext}".lower()
+    for ext in (
+        "fastq.gz", "fq.gz", "fastq.bz2", "fq.bz2", "fastq.xz", "fq.xz",
+        "fastq", "fq", "fasta.gz", "fa.gz", "fasta", "fa",
+    )
+    for base in ("_R1_001", "_R2_001", "_R1", "_R2", "_1", "_2", "")
+)
+
 
 def remove_fq_suffix(f):
     """
-    Removes common FASTQ file extensions from a filename.
+    Removes common FASTQ/FASTA file extensions from a filename.
 
-    This function attempts to remove suffixes like '_R1.fastq.gz', '.fq', etc.,
-    to derive a base filename. It prioritizes longer, more specific suffixes.
-
-    :param f: The input filename string.
-    :type f: str
-    :return: The filename with standard FASTQ suffixes removed.
-    :rtype: str
-    :Example:
-        >>> remove_fq_suffix("my_sample_R1.fastq.gz")
-        'my_sample'
-        >>> remove_fq_suffix("another_file.fq")
-        'another_file'
-        >>> remove_fq_suffix("no_suffix_here")
-        'no_suffix_here'
+    This function attempts to remove suffixes like '_R1.fastq.gz', '.fq',
+    '.fq.bz2', '.fa.gz', etc., to derive a base filename. It prioritizes
+    longer, more specific suffixes and matches case-insensitively.
     """
-    suffixes = [
-        f"{base}.{ext}"
-        for ext in ["fastq.gz", "fq.gz", "fastq", "fq"]
-        for base in ["_R1_001", "_R2_001", "_R1", "_R2", ""]
-    ]
-
-    for suffix in suffixes:
-        if f.endswith(suffix):
-            return f.removesuffix(suffix)
+    low = f.lower()
+    for suffix in _FQ_SUFFIXES:
+        if low.endswith(suffix):
+            return f[: len(f) - len(suffix)]
     return f
 
 
@@ -108,6 +125,10 @@ def print_builtin_adapters():
     Print all built-in adapter names and their schemes in a well-organized, pretty table.
     """
     from textwrap import wrap
+
+    if not BUILDIN_ADAPTERS:
+        print("\nNo built-in adapter schemes found.\n")
+        return
 
     meta = _load_adapter_meta()
     labels = {}

@@ -50,17 +50,23 @@ SEQUENCING_PRIMERS = {
 }
 
 
+_NORM_TRANS = str.maketrans("", "", " *:+-.'\u2032\u00b0")
+_RC_TRANS = str.maketrans("ACGTacgt", "TGCAtgca")
+
+
 def _norm(seq):
-    return str(seq).upper().replace("U", "T").translate(
-        str.maketrans("", "", " *:+-.'\u2032\u00b0")
-    )
+    return str(seq).upper().replace("U", "T").translate(_NORM_TRANS)
 
 
 def _rc(seq):
-    return seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]
+    return seq.translate(_RC_TRANS)[::-1]
 
 
 _KNOWN = {_norm(s) for s in SEQUENCING_PRIMERS.values()}
+_KNOWN_WITH_RC = tuple((p, _rc(p)) for p in _KNOWN)
+_NAMED_PRIMERS = tuple(
+    (name, _norm(p), _rc(_norm(p))) for name, p in SEQUENCING_PRIMERS.items()
+)
 
 # A primer fragment in a scheme is the insert-adjacent (terminal) portion of
 # the full oligo, so we accept terminal matches down to this length. A 15-mer
@@ -82,8 +88,8 @@ def _terminal_match(candidate, primer):
 
 
 def _matches_any(candidate):
-    for primer in _KNOWN:
-        if _terminal_match(candidate, primer) or _terminal_match(candidate, _rc(primer)):
+    for primer, rc_primer in _KNOWN_WITH_RC:
+        if _terminal_match(candidate, primer) or _terminal_match(candidate, rc_primer):
             return primer
     return None
 
@@ -155,28 +161,18 @@ def _site_boundary(candidate, site, side):
     """
     c, p = _norm(candidate), _norm(site)
     if side == "R1":
-        # The read starts at the site's 3' EXTENSION END.  A candidate is a
-        # boundary iff its 3' end coincides with the site's 3' end: candidate is
-        # the site, candidate ends with the site (site is a prefix), or candidate
-        # is a 3'-terminal stem of the site (site ends with candidate).  In every
-        # case the boundary offset is len(candidate) -- the read starts at the
-        # candidate's 3' end.  (Interior fragments are rejected.)
-        if c == p:
+        if len(c) >= MIN_PRIMER_MATCH and c == p:
             return len(c)
-        if len(c) > len(p) and c.endswith(p):
+        if len(p) >= MIN_PRIMER_MATCH and len(c) > len(p) and c.endswith(p):
             return len(c)
-        if len(c) < len(p) and p.endswith(c):
+        if len(c) >= MIN_PRIMER_MATCH and len(c) < len(p) and p.endswith(c):
             return len(c)
         return None
-    # R2: boundary at the site's left (insert-adjacent) edge.  A candidate is a
-    # boundary iff its 5' end coincides with the site's 5' end: candidate is the
-    # site, candidate is a PREFIX of the site, or candidate starts with the site.
-    # The read starts at offset 0 of the site region.
-    if c == p:
+    if len(c) >= MIN_PRIMER_MATCH and c == p:
         return 0
-    if p.startswith(c):
+    if len(c) >= MIN_PRIMER_MATCH and p.startswith(c):
         return 0
-    if len(c) > len(p) and c.startswith(p):
+    if len(p) >= MIN_PRIMER_MATCH and len(c) > len(p) and c.startswith(p):
         return 0
     return None
 
@@ -201,27 +197,23 @@ def _site_boundaries(candidate, site, side):
     """
     c, p = _norm(candidate), _norm(site)
     offs = []
-    if side == "R1":
+    if len(p) >= MIN_PRIMER_MATCH:
         start = 0
         while True:
             pos = c.find(p, start)
             if pos == -1:
                 break
-            offs.append(pos + len(p))
+            offs.append(pos + len(p) if side == "R1" else pos)
             start = pos + 1  # +1 catches overlapping (non-gapped) hits
-        if c == p or (len(c) > len(p) and c.endswith(p)) or \
-                (len(c) < len(p) and p.endswith(c)):
+    if side == "R1":
+        if (len(c) >= MIN_PRIMER_MATCH and c == p) or \
+                (len(p) >= MIN_PRIMER_MATCH and len(c) > len(p) and c.endswith(p)) or \
+                (len(c) >= MIN_PRIMER_MATCH and len(c) < len(p) and p.endswith(c)):
             offs.append(len(c))
     else:
-        start = 0
-        while True:
-            pos = c.find(p, start)
-            if pos == -1:
-                break
-            offs.append(pos)
-            start = pos + 1
-        if c == p or (len(c) > len(p) and c.startswith(p)) or \
-                (len(c) < len(p) and p.startswith(c)):
+        if (len(c) >= MIN_PRIMER_MATCH and c == p) or \
+                (len(p) >= MIN_PRIMER_MATCH and len(c) > len(p) and c.startswith(p)) or \
+                (len(c) >= MIN_PRIMER_MATCH and len(c) < len(p) and p.startswith(c)):
             offs.append(0)
     return sorted(set(offs))
 
@@ -259,9 +251,8 @@ def primer_name(seq):
     """Return the name(s) of a matched primer, else None."""
     s = _norm(seq)
     names = []
-    for name, p in SEQUENCING_PRIMERS.items():
-        pn = _norm(p)
-        if _terminal_match(s, pn) or _terminal_match(s, _rc(pn)):
+    for name, pn, rpn in _NAMED_PRIMERS:
+        if _terminal_match(s, pn) or _terminal_match(s, rpn):
             names.append(name)
     return names or None
 
@@ -276,22 +267,23 @@ def detect_5prime_primer(seq, max_scan=40):
     or ``None``.
     """
     s = _norm(seq)[:max_scan]
-    if len(s) < MIN_PRIMER_MATCH:
+    n_s = len(s)
+    if n_s < MIN_PRIMER_MATCH:
         return None
     best = None  # (fragment_len, name, fragment)
-    for name, p in SEQUENCING_PRIMERS.items():
-        pn = _norm(p)
-        for frag in (pn, _rc(pn)):
-            if len(frag) < MIN_PRIMER_MATCH:
+    for name, pn, rpn in _NAMED_PRIMERS:
+        for frag in (pn, rpn):
+            limit = n_s if n_s < len(frag) else len(frag)
+            if limit < MIN_PRIMER_MATCH:
                 continue
-            limit = min(len(s), len(frag))
-            L = limit
-            while L >= MIN_PRIMER_MATCH:
-                if s[:L] == frag[:L]:
-                    if best is None or L > best[0]:
-                        best = (L, name, frag)
-                    break
-                L -= 1
+            # O(L) forward prefix scan (avoids O(L^2) reverse slicing)
+            if s[:MIN_PRIMER_MATCH] != frag[:MIN_PRIMER_MATCH]:
+                continue
+            matched = MIN_PRIMER_MATCH
+            while matched < limit and s[matched] == frag[matched]:
+                matched += 1
+            if best is None or matched > best[0]:
+                best = (matched, name, frag)
     return best
 
 

@@ -473,6 +473,8 @@ def parse_scheme_parts(data):
     left, right = [], []
     side = left
     for i, part in enumerate(raw_parts):
+        if not isinstance(part, dict):
+            raise ValueError(f"cutseq: part #{i} must be a mapping")
         typ = part.get("type")
         if typ is None:
             raise ValueError(f"cutseq: part #{i} is missing 'type'")
@@ -505,18 +507,20 @@ def parse_scheme_parts(data):
             tok = _Token("inline", seq, label, options)
         elif typ == "capture":
             length = part.get("length")
-            if not length or length < 1:
-                raise ValueError(f"cutseq: capture part #{i} needs positive 'length'")
-            tok = _Token("capture", int(length), label, options)
+            if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+                raise ValueError(f"cutseq: capture part #{i} needs positive integer 'length'")
+            tok = _Token("capture", length, label, options)
         elif typ == "mask":
             length = part.get("length")
-            if not length or length < 1:
-                raise ValueError(f"cutseq: mask part #{i} needs positive 'length'")
-            tok = _Token("mask", int(length), label, options)
+            if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+                raise ValueError(f"cutseq: mask part #{i} needs positive integer 'length'")
+            tok = _Token("mask", length, label, options)
         elif typ == "polytail":
             base = part.get("base")
-            if not base:
-                raise ValueError(f"cutseq: polytail part #{i} needs 'base'")
+            if not isinstance(base, str) or len(base) != 1 or base not in "ACGT":
+                raise ValueError(
+                    f"cutseq: polytail part #{i} 'base' must be a single uppercase base (A/C/G/T)"
+                )
             tok = _Token("polytail", base, None, options)
         else:
             raise ValueError(f"cutseq: unknown part type {typ!r} at #{i}")
@@ -609,9 +613,14 @@ class _ConditionalCutter(_mods.SingleEndModifier):
                 # strict per-chain gate: fire only if the preceding adapter
                 # (by sequence) matched on THIS read's walk
                 matches = info.matches
-                if not matches or not any(
-                    getattr(m.adapter, "sequence", None) == req for m in matches
-                ):
+                if not matches:
+                    return read
+                hit = False
+                for m in matches:
+                    if getattr(m.adapter, "sequence", None) == req:
+                        hit = True
+                        break
+                if not hit:
                     return read
             elif not info.matches and len(read.sequence) < self.force_trim_min_length:
                 return read
@@ -688,7 +697,7 @@ class _InlineCapture(_mods.SingleEndModifier):
     def _actual_seq(self, read, info):
         label = self.label
         m = None
-        for cand in info.matches:
+        for cand in reversed(info.matches):
             if getattr(cand.adapter, "_cs_label", None) == label:
                 m = cand
                 break
@@ -993,6 +1002,7 @@ def compile_tokens(
     conditional_cutter=True,
     force_trim_min_length=50,
     force_anywhere=False,
+    _plan_out=None,
 ):
     """Compile the parsed token graph into ``(r1_mods, r2_mods)``.
 
@@ -1019,6 +1029,8 @@ def compile_tokens(
         built = compile_read_plan(orientation, left, right, ctx)
         if built is not None:
             r1_mods, r2_mods, plan = built
+            if _plan_out is not None:
+                _plan_out["plan"] = plan
             # Build the legacy per-token chain for any side that was NOT a read
             # plan (one recognised side coexists with a read-visible other side),
             # so the two mix correctly in the final paired modifier list.
@@ -1281,7 +1293,10 @@ def _parse_nodes(s):
     while i < n:
         ch = s[i]
         if ch == "{":
-            j = s.index("}", i)
+            try:
+                j = s.index("}", i)
+            except ValueError:
+                raise ValueError("cutseq: unbalanced '{' in --rename template")
             flush()
             nodes.append(("ref", s[i + 1 : j].strip()))
             i = j + 1
@@ -1359,7 +1374,22 @@ def _compile_apply(node, labels, anchors, anchor_label, n_caps, is_paired):
     """
     fn, inner = node[1], node[2]
     arity = _FUNCS[fn]
-    parts = [p.strip() for p in inner.split(",")]
+    # Split on top-level commas only so nested multi-arg calls work
+    # (e.g. left(slice({1}, 1, 4), 2)).
+    parts = []
+    depth = 0
+    buf = []
+    for ch in inner:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf).strip())
     if not parts or not parts[0]:
         raise ValueError(
             f"cutseq: '{fn}({inner})' needs a capture reference as its first "
@@ -1441,11 +1471,17 @@ def _compile_template(template, is_paired, left, right):
 def _native_value(kind, read, info):
     """Value of a native cutadapt template variable for one read."""
     if kind == "id":
-        return read.name.split(maxsplit=1)[0]
+        nm = read.name
+        if " " not in nm and "\t" not in nm:
+            return nm
+        return nm.split(maxsplit=1)[0]
     if kind == "header":
         return read.name
     if kind == "comment":
-        fields = read.name.split(maxsplit=1)
+        nm = read.name
+        if " " not in nm and "\t" not in nm:
+            return ""
+        fields = nm.split(maxsplit=1)
         return fields[1] if len(fields) == 2 else ""
     if kind == "cut_prefix":
         return info.cut_prefix or ""
@@ -1466,6 +1502,18 @@ def _native_value(kind, read, info):
     return ""
 
 
+def _xform_slice(v, args):
+    a, b = args
+    n = len(v)
+    i = (a - 1) if a > 0 else (n + a)
+    j = b if b > 0 else (n + b + 1)
+    if i < 0:
+        i = 0
+    if j < 0:
+        j = 0
+    return v[i:j]
+
+
 _XFORM_FUNCS = {
     "rc": lambda v, args: v.translate(_COMP_TABLE)[::-1],
     "rev": lambda v, args: v[::-1],
@@ -1476,9 +1524,7 @@ _XFORM_FUNCS = {
     "len": lambda v, args: str(len(v)),
     "left": lambda v, args: v[: args[0]] if args[0] else "",
     "right": lambda v, args: v[-args[0] :] if args[0] else "",
-    "slice": lambda v, args: (
-        v[args[0] - 1 : args[1]] if args[0] > 0 else v[args[0] : args[1]]
-    ),
+    "slice": _xform_slice,
 }
 
 
@@ -1763,9 +1809,13 @@ class CompiledScheme:
 
     def modifiers(self, paired=True):
         """Return ``(r1_mods, r2_mods)`` lists of cutadapt modifier callables."""
-        cache = getattr(self, "_mods_cache", {})
+        cache = getattr(self, "_mods_cache", None)
+        if cache is None:
+            cache = {}
+            self._mods_cache = cache
         if paired in cache:
             return cache[paired]
+        plan_out = {}
         mods1, mods2 = compile_tokens(
             self.orientation,
             self.left,
@@ -1774,26 +1824,16 @@ class CompiledScheme:
             conditional_cutter=self.conditional_cutter,
             force_trim_min_length=self.force_trim_min_length,
             force_anywhere=self.force_anywhere,
+            _plan_out=plan_out,
         )
-        # Cache the inline-barcode Adapter objects from THIS compile so a
-        # subsequent inline_adapters() call returns the exact same instances
-        # the pipeline's AdapterCutter steps use (Adapter equality is
-        # identity-based, so recompiling would break --ensure-inline-barcode).
+        # Cache the inline-barcode Adapter objects and the exact ReadPlan from
+        # THIS compile so inline_adapters() / r2_arm_adapters() return the exact
+        # same instances the pipeline uses (Adapter equality is identity-based).
         cache[paired] = (mods1, mods2)
         self._inline_cache = getattr(self, "_inline_cache", {})
         self._inline_cache[paired] = self._collect_inline(mods1, mods2)
-        # Retain the ReadPlan (if any) so r2_arm_adapters / dry-run / summary
-        # report the SAME plan used to compile, instead of recompiling.
-        if paired and self.orientation is not None:
-            from .readplan import compile_read_plan
-
-            built = compile_read_plan(
-                self.orientation, self.left, self.right,
-                _Ctx(self.conditional_cutter, self.force_trim_min_length,
-                     self.force_anywhere),
-            )
-            self._plan_cache = getattr(self, "_plan_cache", {})
-            self._plan_cache[paired] = built[2] if built else None
+        self._plan_cache = getattr(self, "_plan_cache", {})
+        self._plan_cache[paired] = plan_out.get("plan")
         return mods1, mods2
 
     @staticmethod

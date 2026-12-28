@@ -77,8 +77,15 @@ class IsUntrimmedAny(Predicate):
         matches = info.matches
         if not matches:
             return bool(self.ref_adapters)
-        matched = {m.adapter for m in matches}
-        return any(a not in matched for a in self.ref_adapters)
+        for ref in self.ref_adapters:
+            found = False
+            for m in matches:
+                if m.adapter is ref:
+                    found = True
+                    break
+            if not found:
+                return True
+        return False
 
 
 class LowAverageQuality(Predicate):
@@ -86,6 +93,7 @@ class LowAverageQuality(Predicate):
 
     def __init__(self, min_avg_quality):
         self.min_avg_quality = min_avg_quality
+        self._threshold = min_avg_quality + 33
 
     def __repr__(self):
         return f"LowAverageQuality(min={self.min_avg_quality})"
@@ -95,7 +103,7 @@ class LowAverageQuality(Predicate):
         if n == 0 or read.qualities is None:
             return False
         # Phred+33 encoding: C-speed sum(bytes) avoids per-base Python subtraction.
-        return sum(read.qualities.encode()) < (self.min_avg_quality + 33) * n
+        return sum(read.qualities.encode("ascii")) < self._threshold * n
 
 
 class NoCassette(Predicate):
@@ -116,10 +124,20 @@ class NoCassette(Predicate):
         return f"NoCassette(ref_adapters={self.ref_adapters!r})"
 
     def test(self, read, info):
-        matched = {m.adapter for m in info.matches}
+        matches = info.matches
+        if not matches:
+            return bool(self.ref_adapters)
         # OPERATION identity: an unrelated read-through that shares the same
         # SEQUENCE must NOT satisfy a missing own-arm scaffold.
-        return not all(a in matched for a in self.ref_adapters)
+        for ref in self.ref_adapters:
+            found = False
+            for m in matches:
+                if m.adapter is ref:
+                    found = True
+                    break
+            if not found:
+                return True
+        return False
 
 
 class _TaggedSingleEndFilter(SingleEndFilter):
@@ -230,6 +248,8 @@ def _reorder_inputs_first(argv, arities):
             if a == "many":
                 break
             i += 1 + (1 if a == 1 else 0)
+        elif "=" in t and t.split("=", 1)[0] in arities:
+            i += 1
         else:
             identity_safe = True
             break
@@ -258,6 +278,9 @@ def _reorder_inputs_first(argv, arities):
                         break
                     rest.append(argv[i])
                     i += 1
+            elif "=" in tok and tok.split("=", 1)[0] in arities:
+                rest.append(tok)
+                i += 1
                 # arity == 0: a flag, nothing to consume
             else:
                 inputs.append(tok)
@@ -353,6 +376,14 @@ def json_report(
     }
 
     d.update(stats.as_json())
+    # Preserve custom cutseq filter counts (cutadapt's stats.as_json() only emits
+    # built-in FILTERS keys, silently dropping custom predicate filters).
+    rc_dict = d.get("read_counts")
+    if isinstance(rc_dict, dict) and hasattr(stats, "filtered") and stats.filtered:
+        filt_dict = rc_dict.setdefault("filtered", {})
+        for k, v in stats.filtered.items():
+            if k not in filt_dict:
+                filt_dict[k] = v
     # adapters_read1/2 -> trimmed_lengths to emppty list
     # This is done to reduce the size of the JSON report, as detailed trimmed_lengths
     # can be very large and are often not needed for summary purposes.
@@ -368,7 +399,7 @@ def json_report(
                 m["five_prime_end"]["trimmed_lengths"] = []
             if m.get("three_prime_end"):
                 m["three_prime_end"]["trimmed_lengths"] = []
-    with open(file, "w") as json_file:
+    with open(file, "w", encoding="utf-8") as json_file:
         json_file.write(json_dumps(d, indent=2))
 
 
@@ -677,22 +708,26 @@ def _scheme_modifiers(cs, paired, settings):
 
 
 def _write_head(srcs, tmps, head):
-    """Copy the first ``head`` records of ``srcs`` into the temp fastq files
-    ``tmps`` (plain format, compact enough for a small debug subset)."""
+    """Copy the first ``head`` records of ``srcs`` into the temp fastq/fasta
+    files ``tmps`` (plain format, compact enough for a small debug subset)."""
 
     def fmt(rec):
-        return f"@{rec.name}\n{rec.sequence}\n+\n{rec.qualities or ''}\n"
+        if rec.qualities is not None:
+            return f"@{rec.name}\n{rec.sequence}\n+\n{rec.qualities}\n"
+        return f">{rec.name}\n{rec.sequence}\n"
 
     if len(srcs) == 1:
-        with dnaio.open(srcs[0], fileformat="fastq") as reader:
-            with open(tmps[0], "w") as w:
+        with dnaio.open(srcs[0]) as reader:
+            with open(tmps[0], "w", encoding="utf-8") as w:
                 for i, rec in enumerate(reader):
                     if i >= head:
                         break
                     w.write(fmt(rec))
     else:
-        with dnaio.open(srcs[0], srcs[1], fileformat="fastq") as reader:
-            with open(tmps[0], "w") as w1, open(tmps[1], "w") as w2:
+        with dnaio.open(srcs[0], srcs[1]) as reader:
+            with open(tmps[0], "w", encoding="utf-8") as w1, open(
+                tmps[1], "w", encoding="utf-8"
+            ) as w2:
                 for i, (a, b) in enumerate(reader):
                     if i >= head:
                         break
@@ -703,15 +738,22 @@ def _write_head(srcs, tmps, head):
 def _apply_head(inpaths, head):
     """Limit the input to the first ``head`` records by writing them to small
     temporary fastq files, so the subset can be run with multiple cores.
-    Returns ``(inpaths_on_tmp, cleanup)``; call ``cleanup()`` after the run
-    (leaks on crash are small and bounded)."""
+    Returns ``(inpaths_on_tmp, cleanup)``; call ``cleanup()`` after the run."""
     if head is None or head <= 0:
         return inpaths, (lambda: None)
     tmps = []
-    for _ in inpaths.paths:
-        fd, tmp = tempfile.mkstemp(prefix="cutseq_head_", suffix=".fq")
-        os.close(fd)
-        tmps.append(tmp)
+    try:
+        for _ in inpaths.paths:
+            fd, tmp = tempfile.mkstemp(prefix="cutseq_head_", suffix=".fq")
+            os.close(fd)
+            tmps.append(tmp)
+    except Exception:
+        for p in tmps:
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
+        raise
     try:
         _write_head(list(inpaths.paths), tmps, head)
     except Exception:
@@ -749,67 +791,71 @@ def pipeline_grammar_single(input1, output1, discard1, scheme, settings):
         return
 
     inpaths, _head_cleanup = _apply_head(InputPaths(input1), settings.head)
-    with make_runner(inpaths, cores=settings.threads) as runner:
-        outfiles = OutputFiles(
-            proxied=settings.threads > 1,
-            qualities=runner.input_file_format().has_qualities(),
-            interleaved=False,
-        )
-        steps = []
-        discard_writer = (
-            outfiles.open_record_writer(discard1, interleaved=False)
-            if discard1 is not None
-            else None
-        )
-        if settings.max_n is not None:
+    outfiles = None
+    try:
+        with make_runner(inpaths, cores=settings.threads) as runner:
+            outfiles = OutputFiles(
+                proxied=settings.threads > 1,
+                qualities=runner.input_file_format().has_qualities(),
+                interleaved=False,
+            )
+            steps = []
+            discard_writer = (
+                outfiles.open_record_writer(discard1, interleaved=False)
+                if discard1 is not None
+                else None
+            )
+            if settings.max_n is not None:
+                steps.append(
+                    _TaggedSingleEndFilter(
+                        TooManyN(settings.max_n), discard_writer, "too_many_n"
+                    )
+                )
+            if settings.min_avg_quality is not None:
+                steps.append(
+                    _TaggedSingleEndFilter(
+                        LowAverageQuality(settings.min_avg_quality),
+                        discard_writer,
+                        "low_quality",
+                    )
+                )
             steps.append(
                 _TaggedSingleEndFilter(
-                    TooManyN(settings.max_n), discard_writer, "too_many_n"
+                    TooShort(settings.min_length), discard_writer, "too_short"
                 )
             )
-        if settings.min_avg_quality is not None:
+            r1_adps, _ = cs.inline_adapters(paired=False)
+            if settings.ensure_inline_barcode and r1_adps and discard_writer is not None:
+                steps.append(
+                    _TaggedSingleEndFilter(
+                        IsUntrimmedAny(r1_adps), discard_writer, "no_barcode"
+                    )
+                )
             steps.append(
-                _TaggedSingleEndFilter(
-                    LowAverageQuality(settings.min_avg_quality),
-                    discard_writer,
-                    "low_quality",
+                SingleEndSink(
+                    outfiles.open_record_writer(output1, interleaved=False),
                 )
             )
-        steps.append(
-            _TaggedSingleEndFilter(
-                TooShort(settings.min_length), discard_writer, "too_short"
-            )
-        )
-        r1_adps, _ = cs.inline_adapters(paired=False)
-        if settings.ensure_inline_barcode and r1_adps and discard_writer is not None:
-            steps.append(
-                _TaggedSingleEndFilter(
-                    IsUntrimmedAny(r1_adps), discard_writer, "no_barcode"
-                )
-            )
-        steps.append(
-            SingleEndSink(
-                outfiles.open_record_writer(output1, interleaved=False),
-            )
-        )
-        pipeline = SingleEndPipeline(modifiers, steps)
-        stats = runner.run(pipeline, Progress(), outfiles)
+            pipeline = SingleEndPipeline(modifiers, steps)
+            stats = runner.run(pipeline, Progress(), outfiles)
 
-        if settings.json_file is not None:
-            json_report(
-                settings.json_file,
-                stats,
-                cs.summary(),
-                input1,
-                None,
-                output1,
-                None,
-                discard1,
-                None,
-            )
-        print(minimal_report(stats, time=None, gc_content=None), file=sys.stderr)
-    outfiles.close()
-    _head_cleanup()
+            if settings.json_file is not None:
+                json_report(
+                    settings.json_file,
+                    stats,
+                    cs.summary(),
+                    input1,
+                    None,
+                    output1,
+                    None,
+                    discard1,
+                    None,
+                )
+            print(minimal_report(stats, time=None, gc_content=None), file=sys.stderr)
+    finally:
+        if outfiles is not None:
+            outfiles.close()
+        _head_cleanup()
 
 
 def pipeline_grammar_paired(
@@ -831,94 +877,98 @@ def pipeline_grammar_paired(
         return
 
     inpaths, _head_cleanup = _apply_head(InputPaths(input1, input2), settings.head)
-    with make_runner(inpaths, cores=settings.threads) as runner:
-        outfiles = OutputFiles(
-            proxied=settings.threads > 1,
-            qualities=runner.input_file_format().has_qualities(),
-            interleaved=False,
-        )
-        steps = []
-        discard_writer = (
-            outfiles.open_record_writer(discard1, discard2, interleaved=False)
-            if (discard1 is not None and discard2 is not None)
-            else None
-        )
-        if settings.max_n is not None:
-            steps.append(
-                _TaggedPairedEndFilter(
-                    TooManyN(settings.max_n),
-                    TooManyN(settings.max_n),
-                    discard_writer,
-                    "too_many_n",
-                )
+    outfiles = None
+    try:
+        with make_runner(inpaths, cores=settings.threads) as runner:
+            outfiles = OutputFiles(
+                proxied=settings.threads > 1,
+                qualities=runner.input_file_format().has_qualities(),
+                interleaved=False,
             )
-        if settings.min_avg_quality is not None:
-            steps.append(
-                _TaggedPairedEndFilter(
-                    LowAverageQuality(settings.min_avg_quality),
-                    LowAverageQuality(settings.min_avg_quality),
-                    discard_writer,
-                    "low_quality",
-                )
+            steps = []
+            discard_writer = (
+                outfiles.open_record_writer(discard1, discard2, interleaved=False)
+                if (discard1 is not None and discard2 is not None)
+                else None
             )
-        steps.append(
-            _TaggedPairedEndFilter(
-                TooShort(settings.min_length),
-                TooShort(settings.min_length),
-                discard_writer,
-                "too_short",
-            )
-        )
-        if settings.require_cassette and discard_writer is not None:
-            r2_arm_adps = cs.r2_arm_adapters(paired=True)
-            if r2_arm_adps:
+            if settings.max_n is not None:
                 steps.append(
                     _TaggedPairedEndFilter(
-                        None,
-                        NoCassette(r2_arm_adps),
+                        TooManyN(settings.max_n),
+                        TooManyN(settings.max_n),
                         discard_writer,
-                        "no_cassette",
+                        "too_many_n",
+                    )
+                )
+            if settings.min_avg_quality is not None:
+                steps.append(
+                    _TaggedPairedEndFilter(
+                        LowAverageQuality(settings.min_avg_quality),
+                        LowAverageQuality(settings.min_avg_quality),
+                        discard_writer,
+                        "low_quality",
+                    )
+                )
+            steps.append(
+                _TaggedPairedEndFilter(
+                    TooShort(settings.min_length),
+                    TooShort(settings.min_length),
+                    discard_writer,
+                    "too_short",
+                )
+            )
+            if settings.require_cassette and discard_writer is not None:
+                r2_arm_adps = cs.r2_arm_adapters(paired=True)
+                if r2_arm_adps:
+                    steps.append(
+                        _TaggedPairedEndFilter(
+                            None,
+                            NoCassette(r2_arm_adps),
+                            discard_writer,
+                            "no_cassette",
+                            pair_filter_mode="any",
+                        )
+                    )
+            r1_adps, r2_adps = cs.inline_adapters(paired=True)
+            if (
+                settings.ensure_inline_barcode
+                and discard_writer is not None
+                and (r1_adps or r2_adps)
+            ):
+                steps.append(
+                    _TaggedPairedEndFilter(
+                        IsUntrimmedAny(r1_adps) if r1_adps else None,
+                        IsUntrimmedAny(r2_adps) if r2_adps else None,
+                        discard_writer,
+                        "no_barcode",
                         pair_filter_mode="any",
                     )
                 )
-        r1_adps, r2_adps = cs.inline_adapters(paired=True)
-        if (
-            settings.ensure_inline_barcode
-            and discard_writer is not None
-            and (r1_adps or r2_adps)
-        ):
             steps.append(
-                _TaggedPairedEndFilter(
-                    IsUntrimmedAny(r1_adps) if r1_adps else None,
-                    IsUntrimmedAny(r2_adps) if r2_adps else None,
-                    discard_writer,
-                    "no_barcode",
-                    pair_filter_mode="any",
+                PairedEndSink(
+                    outfiles.open_record_writer(output1, output2),
                 )
             )
-        steps.append(
-            PairedEndSink(
-                outfiles.open_record_writer(output1, output2),
-            )
-        )
-        pipeline = PairedEndPipeline(modifiers, steps)
-        stats = runner.run(pipeline, Progress(), outfiles)
+            pipeline = PairedEndPipeline(modifiers, steps)
+            stats = runner.run(pipeline, Progress(), outfiles)
 
-        if settings.json_file is not None:
-            json_report(
-                settings.json_file,
-                stats,
-                cs.summary(),
-                input1,
-                input2,
-                output1,
-                output2,
-                discard1,
-                discard2,
-            )
-        print(minimal_report(stats, time=None, gc_content=None), file=sys.stderr)
-    outfiles.close()
-    _head_cleanup()
+            if settings.json_file is not None:
+                json_report(
+                    settings.json_file,
+                    stats,
+                    cs.summary(),
+                    input1,
+                    input2,
+                    output1,
+                    output2,
+                    discard1,
+                    discard2,
+                )
+            print(minimal_report(stats, time=None, gc_content=None), file=sys.stderr)
+    finally:
+        if outfiles is not None:
+            outfiles.close()
+        _head_cleanup()
 
 
 def run_cutseq(args):
@@ -1244,15 +1294,14 @@ def main():
     if args.adapter_scheme is None:
         logging.error("Adapter scheme is required. Use -A.")
         sys.exit(1)
-    builtin = BUILDIN_ADAPTERS.get(args.adapter_scheme.upper())
+    orig_name = args.adapter_scheme.upper()
+    builtin = BUILDIN_ADAPTERS.get(orig_name)
     if builtin is not None:
         logging.info(
             f"Resolved built-in adapter name '{args.adapter_scheme}' to scheme."
         )
         args.adapter_scheme = builtin
-        args.scheme_no_auto_inline = (
-            args.adapter_scheme.upper() in load_adapters_no_auto_inline()
-        )
+        args.scheme_no_auto_inline = orig_name in load_adapters_no_auto_inline()
     else:
         args.scheme_no_auto_inline = False
         logging.info(
@@ -1318,6 +1367,12 @@ def main():
             "--ensure-inline-barcode is set but no discard output is configured "
             "(use -d/--discard-file or -O/--output-prefix). Reads that miss an "
             "inline barcode will NOT be screened out."
+        )
+    if args.require_cassette and args.discard_file[0] is None:
+        logging.warning(
+            "--require-cassette is set but no discard output is configured "
+            "(use -d/--discard-file or -O/--output-prefix). Pairs missing the "
+            "R2 barcode cassette will NOT be screened out."
         )
 
     if args.graph or args.graph_vertical:

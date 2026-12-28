@@ -62,11 +62,17 @@ recognised primer fall back to the legacy read-visible per-token emission.
 """
 
 import cutadapt.modifiers as _mods
+from dnaio import SequenceRecord
+
+_GRAMMAR_MOD = None
 
 
 def _g():
-    import cutseq.grammar as gr
-    return gr
+    global _GRAMMAR_MOD
+    if _GRAMMAR_MOD is None:
+        import cutseq.grammar as gr
+        _GRAMMAR_MOD = gr
+    return _GRAMMAR_MOD
 
 
 def _rc(seq):
@@ -564,26 +570,27 @@ class _PlanExecutor(_mods.SingleEndModifier):
 
     def __call__(self, read, info):
         final, obs, start, end = self._run(read, info)
-        for o in obs:
-            # A capture is ALWAYS recorded at its declared length so downstream
-            # tooling sees a fixed-width UMI/barcode: if the read did not reach
-            # the full declared length, pad the captured bases with ``N`` to the
-            # declared length (a missing-value marker).  Otherwise a short read
-            # would yield a variable-length UMI and break downstream parsers.
-            if o.length and len(o.seq) < o.length:
-                seq = o.seq + "N" * (o.length - len(o.seq))
-            else:
-                seq = o.seq
-            if o.seq:
-                _g()._record_capture(info, o.label, seq)
-                if o.start == 0:
-                    info.cut_prefix = seq
+        if obs:
+            gr = _g()
+            for o in obs:
+                # A capture is ALWAYS recorded at its declared length so downstream
+                # tooling sees a fixed-width UMI/barcode: if the read did not reach
+                # the full declared length, pad the captured bases with ``N`` to the
+                # declared length (a missing-value marker).
+                if o.length and len(o.seq) < o.length:
+                    seq = o.seq + "N" * (o.length - len(o.seq))
+                else:
+                    seq = o.seq
+                if seq:
+                    gr._record_capture(info, o.label, seq)
+                    if o.start == 0 and o.length and o.seq:
+                        info.cut_prefix = seq
+        if start == 0 and end == len(read.sequence):
+            return read
         if start > end:
             start, end = 0, 0
         if final == read.sequence:
             return read
-        from dnaio import SequenceRecord
-
         # Cut the quality string with the SAME start/end offsets as the sequence
         # so quality slicing stays in sync with the read-position trims.
         q = read.qualities
