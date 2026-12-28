@@ -171,7 +171,7 @@ wheels = [
 
 [[package]]
 name = "cutseq"
-version = "0.0.75"
+version = "0.0.76"
 source = { editable = "." }
 dependencies = [
     { name = "cutadapt" },
