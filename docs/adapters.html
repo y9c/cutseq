@@ -15,95 +15,87 @@
   gtag('config', 'G-EFHY8WFMHK', { 'anonymize_ip': true });
 </script>
 <style>
-/* The viewer couples to the shared shell tokens (--cs-*) so light AND dark mode
-   stay coherent with the rest of the site; the hardcoded fallbacks keep it usable
-   even if a token is missing. */
-.ad-toolbar{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin:1.1rem 0 .4rem;padding:.6rem .7rem;background:var(--cs-bg-soft,#f8fafc);border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,10px);box-shadow:var(--cs-shadow-sm,0 1px 2px rgba(15,23,42,.06))}
-.ad-search{flex:1 1 240px;font-size:.92rem;padding:.5rem .7rem;border:1px solid var(--cs-border-strong,#cbd5e1);border-radius:var(--cs-radius-sm,8px);min-width:190px;background:var(--cs-bg,#fff);color:var(--cs-text,#1f2937);outline:none;transition:border-color .12s,box-shadow .12s}
+/* The viewer couples cleanly to the shared shell tokens (--cs-*) so light AND dark
+   mode (both prefers-color-scheme and manual [data-theme] toggle) stay coherent. */
+@keyframes ad-card-open{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ad-seq-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+.ad-toolbar{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin:1.1rem 0 .5rem;padding:.65rem .8rem;background:var(--cs-bg-soft,#f8fafc);border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,12px);box-shadow:var(--cs-shadow-xs,0 1px 2px rgba(15,23,42,.04))}
+.ad-search{flex:1 1 240px;font-size:.9rem;padding:.5rem .75rem;border:1px solid var(--cs-border-strong,#cbd5e1);border-radius:var(--cs-radius-sm,8px);min-width:190px;background:var(--cs-surface,#fff);color:var(--cs-text,#1f2937);outline:none;transition:border-color .14s,box-shadow .14s}
 .ad-search::placeholder{color:var(--cs-faint,#94a3b8)}
-.ad-search:focus{outline:none;border-color:var(--cs-primary,#0d9488);box-shadow:0 0 0 3px var(--cs-primary-ghost-2,rgba(13,148,136,.14))}
-.ad-count{font-size:.82rem;color:var(--cs-muted,#64748b);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ad-legend{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;margin:.1rem 0 1.1rem;padding:.6rem 1rem;background:var(--cs-bg-soft,#f8fafc);border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,10px)}
-.adleg{display:flex;align-items:center;gap:.42rem;font-size:.8rem;color:var(--cs-muted,#64748b);font-weight:500}
-.leg-swatch{width:13px;height:13px;border-radius:4px;display:inline-block}
-.adapter-card{margin:.7rem 0;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,10px);background:var(--cs-bg,#fff);overflow:hidden;box-shadow:var(--cs-shadow-sm,0 1px 2px rgba(15,23,42,.04));transition:border-color .15s,box-shadow .15s}
-.adapter-card[open]{border-color:var(--cs-border-strong,#cbd5e1);box-shadow:var(--cs-shadow-md,0 6px 20px rgba(15,23,42,.08))}
-.adapter-card>summary{display:flex;gap:.7rem;align-items:baseline;cursor:pointer;padding:.6rem .85rem;list-style:none;flex-wrap:wrap;background:var(--cs-bg-soft,#f8fafc)}
-.adapter-card>summary:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.05))}
+.ad-search:focus{outline:none;border-color:var(--cs-primary,#0d9488);box-shadow:0 0 0 3px var(--cs-primary-ghost-2,rgba(13,148,136,.16))}
+.ad-count{font-size:.82rem;color:var(--cs-muted,#64748b);white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.ad-legend{display:flex;gap:.85rem;flex-wrap:wrap;align-items:center;margin:.2rem 0 1rem;padding:.65rem 1rem;background:var(--cs-bg-soft,#f8fafc);border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,12px)}
+.adleg{display:flex;align-items:center;gap:.42rem;font-size:.79rem;color:var(--cs-muted,#64748b);font-weight:600}
+.leg-swatch{width:12px;height:12px;border-radius:4px;display:inline-block;border:1px solid rgba(15,23,42,.12)}
+.adapter-card{margin:.75rem 0;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,12px);background:var(--cs-surface,#fff);overflow:hidden;box-shadow:var(--cs-shadow-xs,0 1px 2px rgba(15,23,42,.04));transition:border-color .18s ease,box-shadow .18s ease}
+.adapter-card:hover{border-color:var(--cs-border-strong,#cbd5e1)}
+.adapter-card[open]{border-color:var(--cs-primary,#0d9488);box-shadow:var(--cs-shadow-md,0 8px 24px rgba(15,23,42,.08))}
+.adapter-card>summary{display:flex;gap:.65rem;align-items:center;cursor:pointer;padding:.72rem 1rem;list-style:none;flex-wrap:wrap;background:var(--cs-bg-soft,#f8fafc);transition:background .15s ease}
+.adapter-card>summary::before{content:"▸";color:var(--cs-primary,#0d9488);font-size:.82rem;transition:transform .2s ease;display:inline-block;width:.9rem}
+.adapter-card[open]>summary::before{transform:rotate(90deg)}
+.adapter-card[open]>summary{border-bottom:1px solid var(--cs-border,#e2e8f0);background:var(--cs-raise,#f0fdfa)}
+.adapter-card>summary:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.08))}
 .adapter-card>summary::-webkit-details-marker{display:none}
 .adapter-card[data-alias]{border-left:4px solid var(--cs-accent-soft,#f59e0b)}
-.card-name{font-family:var(--cs-font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-weight:700;color:var(--cs-heading,#0f172a);font-size:.9rem;flex:none;letter-spacing:-.01em}
-.card-desc{color:var(--cs-muted,#64748b);font-size:.8rem;margin-left:.15rem}
-.card-body{padding:.4rem .85rem .9rem}
+.card-name{font-family:var(--cs-font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-weight:750;color:var(--cs-heading,#0f172a);font-size:.9rem;flex:none;letter-spacing:-.01em}
+.card-desc{color:var(--cs-muted,#64748b);font-size:.82rem}
+.card-body{padding:.9rem 1rem 1.05rem;animation:ad-card-open .28s cubic-bezier(.22,1,.36,1) both}
 .seg-adp{background:#99e6da}.seg-capture{background:#a8d5f5}.seg-mask{background:#e3e8ef}.seg-inline{background:#f7c94a}.seg-polytail{background:#f7b1b1}.seg-back{background:#cdc4ee}.seg-insert{background:#f59e0b}
-.card-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.5rem 0 .2rem}
-.copy-btn{border:1px solid var(--cs-border-strong,#cbd5e1);background:var(--cs-bg,#fff);color:var(--cs-text,#1f2937);padding:.34rem .72rem;border-radius:var(--cs-radius-sm,8px);cursor:pointer;font-size:.8rem;font-weight:500;transition:border-color .12s,background .12s,color .12s}
-.copy-btn:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.08));border-color:var(--cs-primary,#0d9488);color:var(--cs-primary-strong,#0f766e)}
+.card-actions{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.8rem 0 .3rem}
+.copy-btn{border:1px solid var(--cs-border-strong,#cbd5e1);background:var(--cs-surface,#fff);color:var(--cs-text,#1f2937);padding:.38rem .78rem;border-radius:var(--cs-radius-sm,8px);cursor:pointer;font-size:.8rem;font-weight:600;transition:all .14s ease}
+.copy-btn:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.08));border-color:var(--cs-primary,#0d9488);color:var(--cs-primary-strong,#0f766e);transform:translateY(-1px)}
 .copy-btn:focus-visible{outline:2px solid var(--cs-primary,#0d9488);outline-offset:2px}
-.card-points{margin:.4rem 0 0;padding-left:1.15rem;color:var(--cs-text,#1f2937);font-size:.85rem}
-.card-points li{margin:.16rem 0}
-.sg-struct{margin:.45rem 0 .15rem;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,10px);padding:.55rem .7rem;background:var(--cs-bg-soft,#f8fafc)}
-.sg-caption{font-size:.8rem;color:var(--cs-muted,#64748b);margin:.05rem 0 .4rem;font-weight:600;letter-spacing:.01em}
-.sg-dl{display:inline-block;border:1px solid var(--cs-primary,#0d9488);background:var(--cs-primary-ghost,rgba(13,148,136,.1));color:var(--cs-primary-strong,#0f766e);padding:.34rem .72rem;border-radius:var(--cs-radius-sm,8px);text-decoration:none;font-size:.8rem;font-weight:600;transition:background .12s,color .12s}
-.sg-dl:hover{background:var(--cs-primary-ghost-2,rgba(13,148,136,.18));color:var(--cs-primary-deep,#115e59);text-decoration:none}
-.sg-map-svg{width:100%;overflow-x:auto;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius-sm,8px);background:var(--cs-bg,#fff);padding:5px 0}
-.sg-map-svg svg{width:100%;min-width:560px;height:auto;display:block}
+.card-points{margin:.55rem 0 0;padding-left:1.25rem;color:var(--cs-muted,#475569);font-size:.85rem}
+.card-points li{margin:.2rem 0}
+.sg-struct{margin:.15rem 0 .2rem;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius,12px);padding:.8rem .9rem;background:var(--cs-bg-soft,#f8fafc)}
+.sg-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.55rem}
+.sg-caption{font-size:.8rem;color:var(--cs-muted,#64748b);font-weight:650;letter-spacing:.01em;display:inline-flex;align-items:center;gap:.45rem}
+.sg-caption .sg-dot{width:7px;height:7px;border-radius:50%;background:var(--cs-primary,#0d9488);display:inline-block}
+.sg-hint{font-size:.73rem;color:var(--cs-faint,#94a3b8)}
+.sg-dl{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--cs-primary,#0d9488);background:var(--cs-primary-ghost,rgba(13,148,136,.1));color:var(--cs-primary-strong,#0f766e);padding:.38rem .78rem;border-radius:var(--cs-radius-sm,8px);text-decoration:none;font-size:.8rem;font-weight:650;transition:all .14s ease}
+.sg-dl:hover{background:var(--cs-primary-ghost-2,rgba(13,148,136,.18));color:var(--cs-primary-deep,#115e59);text-decoration:none;transform:translateY(-1px)}
+.sg-map-svg{width:100%;overflow-x:auto;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius-sm,10px);background:var(--cs-surface,#fff);padding:6px 4px}
+.sg-map-svg svg{width:100%;min-width:580px;height:auto;display:block}
 .feat-band{cursor:pointer;outline:none}
-.feat-band rect{transition:stroke-width .12s,filter .12s}
-.feat-band:hover rect,.feat-band:focus rect{stroke:var(--cs-primary-deep,#115e59)!important;stroke-width:1.8;filter:brightness(1.05)}
-.feat-band.copied rect{stroke:var(--cs-primary,#0d9488)!important;stroke-width:2.4}
-.feat-band.feat-struct rect{filter:grayscale(.3)}
-.sg-spine{stroke:#d5dce6}
-.feat-label{font-size:10.5px;fill:#134e4a;font-weight:700;pointer-events:none;paint-order:stroke;stroke:var(--cs-bg,#fff);stroke-width:2.5px;stroke-linejoin:round}
-.sg-scale{font-size:11px;font-weight:600;fill:#475569}
-.sg-env{font-size:11px;fill:#94a3b8;font-weight:600}
+.feat-band rect,.feat-band path{transition:stroke-width .14s ease,filter .14s ease,opacity .14s ease}
+.feat-band:hover rect,.feat-band:focus rect,.feat-band:hover path,.feat-band:focus path{stroke:var(--cs-primary,#0d9488)!important;stroke-width:2;filter:brightness(1.06)}
+.feat-band.copied rect,.feat-band.copied path{stroke:#10b981!important;stroke-width:2.5}
+.feat-band.feat-struct rect{opacity:.38}
+.feat-band.feat-struct:hover rect{opacity:.68}
+.sg-spine{stroke:var(--cs-border-strong,#cbd5e1)}
+.feat-label{font-size:10px;font-weight:800;font-family:var(--cs-font-sans,system-ui,sans-serif);pointer-events:none;letter-spacing:.02em}
+.sg-scale{font-size:10px;font-weight:600;fill:var(--cs-muted,#64748b);font-family:var(--cs-font-mono,ui-monospace,monospace)}
+.sg-env{font-size:10.5px;fill:var(--cs-muted,#64748b);font-weight:700;font-family:var(--cs-font-mono,ui-monospace,monospace)}
+/* SnapGene-style double-stranded DNA sequence view */
+.sg-seq-wrap{margin-top:.75rem;border:1px solid var(--cs-border,#e2e8f0);border-radius:var(--cs-radius-sm,10px);background:var(--cs-surface,#fff);overflow:hidden}
+.sg-seq-bar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.45rem .75rem;background:var(--cs-bg-soft,#f8fafc);border-bottom:1px solid var(--cs-border,#e2e8f0);font-size:.75rem;font-weight:700;color:var(--cs-heading,#0f172a)}
+.sg-seq-bar span.sub{font-weight:500;color:var(--cs-muted,#64748b);font-size:.72rem}
+.sg-seq-scroll{overflow-x:auto;padding:.65rem .6rem .55rem;scroll-behavior:smooth;animation:ad-seq-in .35s cubic-bezier(.22,1,.36,1) both}
+.sg-seq-scroll svg{height:auto;display:block}
+.sg-seq-base{font-family:var(--cs-font-mono,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace);font-size:11.5px;font-weight:700;text-anchor:middle}
+.sg-seq-tick{stroke:var(--cs-border-strong,#cbd5e1);stroke-width:1}
+.sg-seq-bond{stroke:var(--cs-border-strong,#cbd5e1);stroke-width:1.1}
+.sg-seq-num{font-family:var(--cs-font-mono,ui-monospace,monospace);font-size:9.5px;font-weight:600;fill:var(--cs-muted,#64748b);text-anchor:middle}
+.sg-seq-feat{cursor:pointer;transition:opacity .14s ease,filter .14s ease}
+.sg-seq-feat:hover{filter:brightness(1.06)}
 .sg-tip{position:fixed;z-index:80;max-width:340px;background:#0f2e2b;color:#e2e8f0;border:1px solid #155e56;border-radius:var(--cs-radius-sm,8px);padding:9px 11px;font-size:12px;line-height:1.45;pointer-events:none;display:none;font-family:var(--cs-font-sans,system-ui,sans-serif);box-shadow:var(--cs-shadow-lg,0 16px 44px rgba(0,0,0,.4))}
 .sg-tip.show{display:block}
 .sg-tip h4{margin:0 0 2px;font-size:13px;color:#fff;font-weight:700}
 .sg-tip .tip-meta{color:#9fd6cc;font-size:11px;margin:2px 0}
 .sg-tip .tip-seq{font-family:var(--cs-font-mono,ui-monospace,Consolas,monospace);font-size:11px;word-break:break-all;background:#134642;border-radius:5px;padding:4px 6px;margin-top:4px;max-height:110px;overflow:auto;color:#e2e8f0}
-.card-details{margin:.5rem 0 0;font-size:.82rem}
-.card-details>summary{cursor:pointer;color:var(--cs-primary-strong,#0f766e);font-weight:600;font-size:.8rem;list-style:none}
+.card-details{margin:.65rem 0 0;font-size:.82rem}
+.card-details>summary{cursor:pointer;color:var(--cs-primary-strong,#0f766e);font-weight:650;font-size:.8rem;list-style:none;display:inline-flex;align-items:center;gap:.35rem;padding:.2rem 0}
+.card-details>summary::before{content:"▸";font-size:.72rem;transition:transform .18s ease;display:inline-block}
+.card-details[open]>summary::before{transform:rotate(90deg)}
 .card-details>summary:hover{color:var(--cs-primary-deep,#115e59)}
 .card-details>summary::-webkit-details-marker{display:none}
-.sg-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.6rem}
-.sg-table th,.sg-table td{border-bottom:1px solid var(--cs-border,#e2e8f0);padding:.3rem .45rem;text-align:left;vertical-align:top}
-.sg-table th{color:var(--cs-muted,#64748b);font-weight:600;background:var(--cs-table-head,#f1f5f9)}
-.sg-table tbody tr:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.04))}
+.sg-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.55rem}
+.sg-table th,.sg-table td{border-bottom:1px solid var(--cs-border,#e2e8f0);padding:.35rem .5rem;text-align:left;vertical-align:top}
+.sg-table th{color:var(--cs-muted,#64748b);font-weight:650;background:var(--cs-table-head,#f1f5f9)}
+.sg-table tbody tr:hover{background:var(--cs-primary-ghost,rgba(13,148,136,.06))}
 .sg-role{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
-</style>
-<style>
 @media (prefers-color-scheme: dark) {
-  /* The viewer mostly inherits --cs-* tokens from the shared shell, so only the
-     literal SVG fills / tooltip / tiny accents need explicit handling here. */
-  .ad-toolbar{background:#101824;border-color:#26303f}
-  .ad-search{background:#0b1017;color:#e2e8f0;border-color:#3b475e}
-  .ad-search::placeholder{color:#64748b}
-  .ad-count{color:#94a3b8}
-  .ad-legend{background:#0e1526;border-color:#26303f}
-  .adleg{color:#cbd5e1}
-  .adapter-card{background:#0b1017;border-color:#26303f}
-  .adapter-card>summary{background:#0e1526}
-  .adapter-card>summary:hover{background:#12333a}
-  .card-name{color:#e2e8f0}
-  .card-desc{color:#94a3b8}
-  .card-points{color:#cbd5e1}
-  .sg-struct{background:#0e1526;border-color:#26303f}
-  .sg-caption{color:#9fb2c3}
-  .sg-map-svg{background:#0b1017;border-color:#26303f}
-  .sg-table th{background:#131b2a;color:#cbd5e1}
-  .sg-table th,.sg-table td{border-color:#26303f}
-  .sg-table tbody tr:hover{background:#12333a}
-  .card-details>summary{color:#5eead4}
-  .copy-btn{background:#131b2a;color:#e2e8f0;border-color:#3b475e}
-  .copy-btn:hover{background:#12333a;border-color:#5eead4;color:#e2e8f0}
-  .sg-dl{background:rgba(45,212,191,.12);color:#5eead4;border-color:#14b8a6}
-  .sg-dl:hover{background:rgba(45,212,191,.2);color:#99f6e4}
-  .sg-spine{stroke:#26303f}
-  .feat-label{fill:#eafcf9;stroke:#0b1017}
-  .sg-scale{fill:#9fb2c3}
-  .sg-env{fill:#64748b}
-  .sg-tip{background:#0f2e2b}
+  .sg-tip{background:#0c2624;border-color:#1c6b63}
 }
 </style>
 </head>
@@ -233,86 +225,179 @@
   }
   function hideTip(){ tip.classList.remove('show'); }
 
+  var ROLE_INK = { adp: '#0f2e2b', capture: '#0c4a6e', mask: '#1e293b', inline: '#713f12', polytail: '#881337', back: '#3b0764', insert: '#7c2d12' };
+  var ROLE_STROKE = { adp: '#0d9488', capture: '#0284c7', mask: '#64748b', inline: '#ca8a04', polytail: '#e11d48', back: '#7c3aed', insert: '#ea580c' };
+  var COMP_MAP = { A:'T', T:'A', C:'G', G:'C', N:'N', a:'t', t:'a', c:'g', g:'c', n:'n' };
+  function compBase(ch){ return COMP_MAP[ch] || ch; }
+
   function mapSvg(c){
     var k = c.construct, size = k.size, feats = k.features;
-    var w = 920, h = 70, x0 = 8, x1 = w - 8;
+    var w = 920, h = 104, x0 = 18, x1 = w - 18;
     function sx(p){ return x0 + (x1 - x0) * (p - 1) / Math.max(1, size - 1); }
-    // Layout constants. Features carry contiguous coords, so raw band rects would
-    // share an edge and read as one continuous color strip; we inset every band by
-    // GAP on each side so adjacent bands show a clean, even gap and read as
-    // distinct blocks sitting on the subtle spine track behind them.
-    var GAP = 3;            // px inset per side  -> 6px visible pit between neighbours
-    var MINW = 9;           // min rendered band width so 1-3bp masks stay as ticks
-    var MID = 34;           // spine / band vertical centreline
-    var BH = 14;            // band height
-    // Precompute the inset x-extent (ax..bx) of every band. Each band is inset by
-    // GAP on both sides so adjacent bands keep a clean visible gap. Tiny features
-    // (a few bp) would collapse to a sliver once inset, so a run of consecutive tiny
-    // bands is widened to stay legible but ONLY within the free space between the
-    // surrounding full-size bands — that way a min-width tick never overlaps a
-    // neighbour and the arrow can rely on each band's true left edge.
+    var GAP = 3, MINW = 10, MID = 54, BH = 22;
     var nat = [], tiny = [];
     for (var i=0;i<feats.length;i++){ var a0 = sx(feats[i].start), b0 = sx(feats[i].end); nat.push([a0 + GAP, b0 - GAP, a0, b0]); tiny.push((b0 - GAP) - (a0 + GAP) < MINW); }
     var spans = [];
     for (var i=0;i<feats.length;i++){
       if (!tiny[i]){ spans.push(nat[i].slice(0,2)); continue; }
-      // gather the full run of consecutive tiny bands that starts at i
       var run = []; var j = i;
       while (j < feats.length && tiny[j]){ run.push(j); j++; }
       var leftBound = (i - 1 >= 0) ? nat[i-1][1] : x0;
       var rightBound = (j < feats.length) ? nat[j][0] : x1;
       var avail = rightBound - leftBound, num = run.length, gapMin = 2;
-      // Always keep a small outer margin between the tick-run and its two
-      // full-size neighbours so a min-width tick never sits flush against them.
       var outer = Math.min(gapMin / 2, avail * 0.05);
       var usable = avail - 2 * outer;
-      var tickW, clusterW;
-      if (num * MINW + (num - 1) * gapMin <= usable){ tickW = MINW; }
-      else { tickW = Math.max(2, (usable - (num - 1) * gapMin) / num); }
-      clusterW = num * tickW + (num - 1) * gapMin;
+      var tickW = (num * MINW + (num - 1) * gapMin <= usable) ? MINW : Math.max(3, (usable - (num - 1) * gapMin) / num);
+      var clusterW = num * tickW + (num - 1) * gapMin;
       var start = leftBound + outer + (usable - clusterW) / 2;
       if (start + clusterW > rightBound){ start = rightBound - clusterW; }
-      for (var k = 0;k < num;k++){ spans[run[k]] = [start + k * (tickW + gapMin), start + k * (tickW + gapMin) + tickW]; }
+      for (var m = 0;m < num;m++){ spans[run[m]] = [start + m * (tickW + gapMin), start + m * (tickW + gapMin) + tickW]; }
       i = j - 1;
     }
     var s = '<div class="sg-map-svg"><svg viewBox="0 0 '+w+' '+h+'" width="100%" role="list" aria-label="Structure diagram">';
-    s += '<line class="sg-spine" x1="'+x0+'" y1="'+MID+'" x2="'+x1+'" y2="'+MID+'" stroke="#cbd5e1" stroke-width="16" stroke-linecap="round"/>';
-    s += '<text class="sg-env" x="'+x0+'" y="64">5&prime;</text>';
-    s += '<text class="sg-env" x="'+x1+'" y="64" text-anchor="end">3&prime;</text>';
+    // Subtle coordinate ruler at top
+    s += '<line x1="'+x0+'" y1="18" x2="'+x1+'" y2="18" stroke="var(--cs-border-strong,#cbd5e1)" stroke-width="1"/>';
+    var step = size > 200 ? 50 : 25;
+    for (var p = 1; p <= size; p += (p === 1 ? step - 1 : step)){
+      var tx = sx(p);
+      s += '<line x1="'+tx+'" y1="13" x2="'+tx+'" y2="18" stroke="var(--cs-border-strong,#cbd5e1)" stroke-width="1"/>';
+      s += '<text class="sg-scale" x="'+tx+'" y="10" text-anchor="'+(p===1?'start':'middle')+'">'+p+'</text>';
+    }
+    // Animated read direction guide lines
+    s += '<line x1="'+x0+'" y1="30" x2="'+(x0+180)+'" y2="30" stroke="#0d9488" stroke-width="1.6" class="anim-flow"/>';
+    s += '<text x="'+(x0+186)+'" y="33" font-size="8.5" font-weight="700" fill="#0d9488">R1 &rarr;</text>';
+    s += '<line x1="'+x1+'" y1="30" x2="'+(x1-180)+'" y2="30" stroke="#d97706" stroke-width="1.6" class="anim-flow"/>';
+    s += '<text x="'+(x1-186)+'" y="33" text-anchor="end" font-size="8.5" font-weight="700" fill="#d97706">&larr; R2</text>';
+    // Spine
+    s += '<line class="sg-spine" x1="'+x0+'" y1="'+MID+'" x2="'+x1+'" y2="'+MID+'" stroke-width="6" stroke-linecap="round"/>';
+    s += '<text class="sg-env" x="'+x0+'" y="90">5&prime;</text>';
+    s += '<text class="sg-env" x="'+x1+'" y="90" text-anchor="end">3&prime;</text>';
     for (var i=0;i<feats.length;i++){
       var f = feats[i];
       var ax = spans[i][0], bx = spans[i][1], bw = bx - ax;
       var col = ROLE_COLOR[f.role] || '#e0e0e0';
-      // Flowcell/index scaffolding is library-prep, NOT read-visible: dim it so the
-      // read-visible adapter / UMI / mask / insert structure is the focus.
+      var ink = ROLE_INK[f.role] || '#0f172a';
+      var strk = ROLE_STROKE[f.role] || '#64748b';
       var struct = isStructural(f);
       var bandCls = struct ? 'feat-band feat-struct' : 'feat-band';
-      var op = struct ? ' opacity="0.36"' : '';
       var top = MID - BH/2;
-      // Each band is one feature: hovering/focusing shows its detail, clicking copies its sequence.
-      s += '<g class="'+bandCls+'" tabindex="0" role="listitem" data-copy="'+esc(f.role==='insert' ? ('N'+f.len) : f.seq)+'" '+featHtml(f)+'>';
-      s += '<rect x="'+ax+'" y="'+top+'" width="'+bw+'" height="'+BH+'" rx="'+Math.min(3, bw/3)+'" fill="'+col+'" stroke="#94a3b8" stroke-width="1"'+op+'/>';
-      // The insert is the read's variable cDNA: mark it with a clear right-facing
-      // direction arrow (pointing 3') so the read direction is obvious, while
-      // primer/index/flowcell bands stay clean rects (5' / 3' at the ends + the
-      // insert arrow carry orientation). The arrow is sized to the gap between the
-      // insert band and its right neighbour (nAx) so it never collides: when there is
-      // room it sits in the pit right of the band; when the neighbour is close it
-      // becomes a compact arrowhead pulled onto the band's own right edge.
-      if (f.role === 'insert'){
-        var nAx = (i + 1 < feats.length) ? spans[i+1][0] : null;
-        var avail = (nAx === null) ? 20 : (nAx - bx);
-        if (avail >= 9){ var aRx = bx + 2; var aW = Math.min(7, avail - 3); }   // pit, 1px clearance
-        else { var aW = Math.max(4, Math.min(7, avail - 2)); var aRx = bx - aW; } // compact head on right edge
-        s += '<path d="M '+aRx+' '+top+' L '+(aRx+aW)+' '+MID+' L '+aRx+' '+(MID+BH/2)+' z" fill="'+col+'" stroke="#64748b"/>';
+      var bot = MID + BH/2;
+      s += '<g class="'+bandCls+'" tabindex="0" role="listitem" data-jump-pos="'+f.start+'" data-copy="'+esc(f.role==='insert' ? ('N'+f.len) : f.seq)+'" '+featHtml(f)+'>';
+      if (f.role === 'insert' && bw >= 16){
+        // Seamless single-path arrow (no overlapping rect/triangle seam!)
+        var tipW = Math.min(10, bw * 0.14);
+        var r = Math.min(5, bw / 5);
+        var d = 'M '+(ax+r)+' '+top+' H '+(bx-tipW)+' L '+bx+' '+MID+' L '+(bx-tipW)+' '+bot+' H '+(ax+r)+' A '+r+' '+r+' 0 0 1 '+ax+' '+(bot-r)+' V '+(top+r)+' A '+r+' '+r+' 0 0 1 '+(ax+r)+' '+top+' Z';
+        s += '<path d="'+d+'" fill="'+col+'" stroke="'+strk+'" stroke-width="1.3" stroke-linejoin="round"/>';
+      } else {
+        s += '<rect x="'+ax+'" y="'+top+'" width="'+bw+'" height="'+BH+'" rx="'+Math.min(5, bw/3)+'" fill="'+col+'" stroke="'+strk+'" stroke-width="'+(struct?'0.8':'1.2')+'"/>';
       }
-      // Inline specific label when the read-visible band can carry it — only when
-      // it actually fits, so short names never get crushed or overlap.
-      if (!struct){ var lbl = shortName(f); var labW = lbl.length*6.6 + 12; if (bw >= labW){ s += '<text class="feat-label" x="'+((ax+bx)/2)+'" y="38" text-anchor="middle">'+esc(lbl)+'</text>'; } }
+      if (!struct){
+        var lbl = shortName(f);
+        var labW = lbl.length * 6.4 + 10;
+        if (bw >= labW){
+          s += '<text class="feat-label" x="'+((ax+bx)/2 - (f.role==='insert'?2:0))+'" y="'+(MID+3.5)+'" text-anchor="middle" fill="'+ink+'">'+esc(lbl)+'</text>';
+        }
+      }
       s += '</g>';
     }
-    s += '<text class="sg-scale" x="'+(x0+x1)/2+'" y="63" text-anchor="middle">'+size+' bp &middot; linear</text>';
+    s += '<text class="sg-scale" x="'+(x0+x1)/2+'" y="90" text-anchor="middle">'+size+' bp &middot; linear double-stranded construct</text>';
     s += '</svg></div>';
+    return s;
+  }
+
+  function snapSeqSvg(c){
+    var k = c.construct, seq = (k.seq || ''), size = seq.length || k.size, feats = k.features || [];
+    if (!size){ return ''; }
+    var CW = 11.5, PADL = 36, PADR = 36;
+    var w = Math.round(PADL + size * CW + PADR);
+    var h = 158;
+    function bx(p){ return PADL + (p - 1) * CW; }
+    var s = '<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="Double-stranded SnapGene-style DNA sequence map">';
+    // Ruler
+    s += '<line x1="'+PADL+'" y1="22" x2="'+(PADL+size*CW)+'" y2="22" class="sg-seq-tick"/>';
+    for (var pos = 1; pos <= size; pos++){
+      var cx = bx(pos) + CW / 2;
+      if (pos === 1 || pos % 10 === 0){
+        s += '<line x1="'+cx+'" y1="15" x2="'+cx+'" y2="22" class="sg-seq-tick"/>';
+        s += '<text x="'+cx+'" y="11" class="sg-seq-num">'+pos+'</text>';
+      } else if (pos % 5 === 0){
+        s += '<line x1="'+cx+'" y1="18" x2="'+cx+'" y2="22" class="sg-seq-tick"/>';
+      }
+    }
+    // Feature chevron arrow track above duplex (SnapGene style!)
+    for (var i = 0; i < feats.length; i++){
+      var f = feats[i];
+      var xL = bx(f.start) + 1;
+      var xR = bx(f.end) + CW - 1;
+      var fw = Math.max(8, xR - xL);
+      var col = ROLE_COLOR[f.role] || '#e0e0e0';
+      var ink = ROLE_INK[f.role] || '#0f172a';
+      var strk = ROLE_STROKE[f.role] || '#64748b';
+      var struct = isStructural(f);
+      var op = struct ? '0.45' : '0.92';
+      var yT = 32, yB = 54, yM = 43, tip = Math.min(8, fw * 0.25);
+      var isR2 = (f.side === 'R2');
+      var pathD = isR2
+        ? 'M '+(xL+tip)+' '+yT+' H '+xR+' V '+yB+' H '+(xL+tip)+' L '+xL+' '+yM+' Z'
+        : 'M '+xL+' '+yT+' H '+(xR-tip)+' L '+xR+' '+yM+' L '+(xR-tip)+' '+yB+' H '+xL+' Z';
+      s += '<g class="feat-band sg-seq-feat" opacity="'+op+'" data-copy="'+esc(f.role==='insert' ? ('N'+f.len) : f.seq)+'" '+featHtml(f)+'>';
+      s += '<path d="'+pathD+'" fill="'+col+'" stroke="'+strk+'" stroke-width="1.2" stroke-linejoin="round"/>';
+      var lbl = (isR2 ? '← ' : '') + shortName(f) + (!isR2 ? ' →' : '');
+      if (fw >= lbl.length * 6.2 + 12){
+        s += '<text x="'+((xL+xR)/2)+'" y="46.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="'+ink+'">'+esc(lbl)+'</text>';
+      } else if (fw >= 22){
+        var sLbl = shortName(f);
+        if (fw >= sLbl.length * 5.8 + 6){
+          s += '<text x="'+((xL+xR)/2)+'" y="46.5" text-anchor="middle" font-size="9" font-weight="800" fill="'+ink+'">'+esc(sLbl)+'</text>';
+        }
+      }
+      s += '</g>';
+    }
+    // Strand end labels
+    s += '<text x="'+(PADL-10)+'" y="78" text-anchor="end" class="sg-env">5&prime;</text>';
+    s += '<text x="'+(PADL+size*CW+10)+'" y="78" class="sg-env">3&prime;</text>';
+    s += '<text x="'+(PADL-10)+'" y="112" text-anchor="end" class="sg-env">3&prime;</text>';
+    s += '<text x="'+(PADL+size*CW+10)+'" y="112" class="sg-env">5&prime;</text>';
+    // Subtle background highlight strips per feature behind DNA bases
+    for (var i = 0; i < feats.length; i++){
+      var f = feats[i];
+      if (isStructural(f)) continue;
+      var sx1 = bx(f.start), sw1 = (f.end - f.start + 1) * CW;
+      s += '<rect x="'+sx1+'" y="63" width="'+sw1+'" height="56" rx="4" fill="'+(ROLE_COLOR[f.role]||'#e2e8f0')+'" opacity="0.13"/>';
+    }
+    // Bases + Watson-Crick bonds
+    for (var idx = 0; idx < size; idx++){
+      var bTop = seq[idx] || 'N';
+      var bBot = compBase(bTop);
+      var isAmb = (bTop === 'N' || bTop === 'n');
+      var gx = bx(idx + 1) + CW / 2;
+      var topFill = isAmb ? 'var(--cs-faint,#94a3b8)' : 'var(--cs-heading,#0f172a)';
+      var botFill = isAmb ? 'var(--cs-faint,#94a3b8)' : 'var(--cs-muted,#475569)';
+      s += '<text x="'+gx+'" y="78" class="sg-seq-base" fill="'+topFill+'">'+bTop+'</text>';
+      if (isAmb){
+        s += '<circle cx="'+gx+'" cy="91.5" r="1.4" fill="#d97706" opacity="0.65"/>';
+      } else {
+        s += '<line x1="'+gx+'" y1="84" x2="'+gx+'" y2="98" class="sg-seq-bond"/>';
+      }
+      s += '<text x="'+gx+'" y="112" class="sg-seq-base" fill="'+botFill+'">'+bBot+'</text>';
+    }
+    // Bottom SnapGene-style residue/feature track pills
+    for (var i = 0; i < feats.length; i++){
+      var f = feats[i];
+      var px1 = bx(f.start) + 1.5;
+      var pw1 = Math.max(6, (f.end - f.start + 1) * CW - 3);
+      var col = ROLE_COLOR[f.role] || '#e2e8f0';
+      var ink = ROLE_INK[f.role] || '#0f172a';
+      var strk = ROLE_STROKE[f.role] || '#94a3b8';
+      var op = isStructural(f) ? '0.45' : '0.95';
+      s += '<rect x="'+px1+'" y="128" width="'+pw1+'" height="18" rx="5" fill="'+col+'" stroke="'+strk+'" stroke-width="0.9" opacity="'+op+'"/>';
+      var pillTxt = f.len + ' bp';
+      if (pw1 >= 34){
+        s += '<text x="'+(px1+pw1/2)+'" y="140.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="'+ink+'">'+esc(pillTxt)+'</text>';
+      }
+    }
+    s += '</svg>';
     return s;
   }
 
@@ -320,7 +405,7 @@
     var k = c.construct;
     var ins = 0;
     for (var i=0;i<k.features.length;i++){ if (k.features[i].role === 'insert'){ ins++; } }
-    return '<div class="sg-caption">'+k.size+' bp &middot; 5&prime;&rarr;3&prime; top strand' + (ins ? ' &middot; '+ins+' insert placeholder' : '') + '</div>';
+    return '<div class="sg-head"><div class="sg-caption"><span class="sg-dot"></span>'+k.size+' bp &middot; 5&prime;&rarr;3&prime; top strand' + (ins ? ' &middot; '+ins+' insert placeholder' : '') + '</div><span class="sg-hint">Hover to inspect &middot; click segment to copy &amp; jump to sequence</span></div>';
   }
 
   function featTable(c){
@@ -340,10 +425,8 @@
   function structBlock(c){
     var k = c.construct;
     if (!k || !k.size){ return ''; }
-    // One primary interactive diagram; the per-base sequence is gone and the full
-    // feature table folds behind a small collapse, so a card reads as a single
-    // clear construct rather than three redundant stacked representations.
     return '<div class="sg-struct">' + caption(c) + mapSvg(c)
+      + '<div class="sg-seq-wrap"><div class="sg-seq-bar"><span>Double-stranded DNA sequence <span class="sub">(SnapGene-style view)</span></span><span class="sub">scroll horizontally &harr;</span></div><div class="sg-seq-scroll" data-seq-scheme="'+esc(c.name)+'"></div></div>'
       + '<details class="card-details"><summary>Feature details</summary>' + featTable(c) + '</details>'
       + '</div>';
   }
@@ -354,11 +437,9 @@
     var points = '';
     if (c.points && c.points.length){ points = '<ul class="card-points">' + c.points.map(function(p){return '<li>'+esc(p)+'</li>';}).join('') + '</ul>'; }
     var s = '';
-    s += '<details class="adapter-card"'+alias+'>';
+    s += '<details class="adapter-card"'+alias+' data-card-scheme="'+esc(c.name)+'">';
     s += '<summary data-copy="'+esc(c.scheme)+'"><span class="card-name">'+esc(c.name)+'</span><span class="card-desc">'+esc(c.desc)+'</span>'+(c.alias?'<span class="card-desc">[alias of '+esc(c.alias)+']</span>':'')+'</summary>';
     s += '<div class="card-body">';
-    // One primary interactive structure diagram (mapSvg) + the hidden-by-default
-    // feature table inside structBlock. The old colored seg-row chip list is gone.
     s += structBlock(c);
     s += '<div class="card-actions">';
     s += '<button class="copy-btn" data-copy="'+esc(c.scheme)+'">copy scheme</button>';
@@ -366,6 +447,18 @@
     s += '<a class="sg-dl" href="constructs/'+encodeURIComponent(c.name)+'.gb" download>Download .gb (GenBank)</a>';
     s += '</div>' + points + '</div></details>';
     return s;
+  }
+
+  var schemeByName = {};
+  D.schemes.forEach(function(sc){ schemeByName[sc.name] = sc; });
+
+  function hydrateSeqView(det){
+    if (!det || !det.open){ return; }
+    var nm = det.getAttribute('data-card-scheme');
+    var slot = det.querySelector('.sg-seq-scroll');
+    if (!slot || slot.getAttribute('data-rendered')){ return; }
+    var sc = schemeByName[nm];
+    if (sc){ slot.innerHTML = snapSeqSvg(sc); slot.setAttribute('data-rendered', '1'); }
   }
 
   function render(){
@@ -379,13 +472,27 @@
       return false;
     }).map(function(c){ n++; return card(c); }).join('');
     countEl.textContent = n + ' / ' + D.schemes.length + ' schemes';
+    host.querySelectorAll('details.adapter-card').forEach(function(d){
+      d.addEventListener('toggle', function(){ hydrateSeqView(d); });
+    });
   }
   box.addEventListener('input', render);
   var expBtn = document.getElementById('ad-expand-all');
   var colBtn = document.getElementById('ad-collapse-all');
-  if (expBtn) expBtn.addEventListener('click', function(){ host.querySelectorAll('details.adapter-card').forEach(function(d){ d.open = true; }); });
+  if (expBtn) expBtn.addEventListener('click', function(){ host.querySelectorAll('details.adapter-card').forEach(function(d){ d.open = true; hydrateSeqView(d); }); });
   if (colBtn) colBtn.addEventListener('click', function(){ host.querySelectorAll('details.adapter-card').forEach(function(d){ d.open = false; }); });
   render();
+
+  // Click a feature band in overview map -> jump SnapGene sequence view right to it
+  document.addEventListener('click', function(e){
+    var g = e.target.closest ? e.target.closest('[data-jump-pos]') : null;
+    if (!g){ return; }
+    var pos = parseInt(g.getAttribute('data-jump-pos'), 10);
+    var cardEl = g.closest('.adapter-card');
+    if (!cardEl || isNaN(pos)){ return; }
+    var scroller = cardEl.querySelector('.sg-seq-scroll');
+    if (scroller){ scroller.scrollTo({ left: Math.max(0, (pos - 4) * 11.5), behavior: 'smooth' }); }
+  });
 
   // Tooltip on hover / focus over a feature band (delegated).
   function track(e){
